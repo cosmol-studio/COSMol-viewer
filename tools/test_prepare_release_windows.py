@@ -16,7 +16,7 @@ class WindowsReleasePatchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             packages = []
-            for name, version, patch_name in release.PATCHES + release.ARM64_PATCHES:
+            for name, version, patch_name in release.PATCHES:
                 source = root / "registry" / name
                 source.mkdir(parents=True)
                 (source / "Cargo.toml").write_text("[package]\n", encoding="utf-8")
@@ -25,7 +25,7 @@ class WindowsReleasePatchTests(unittest.TestCase):
                 (patches / patch_name).write_text("fixture patch\n", encoding="utf-8")
                 packages.append({
                     "name": name,
-                    "version": "0.9.4" if wrong_version and name == "yep-cache-line-size" else version,
+                    "version": "0.14.1" if wrong_version and name == "surfman" else version,
                     "source": "registry+https://github.com/rust-lang/crates.io-index",
                     "manifest_path": str(source / "Cargo.toml"),
                 })
@@ -39,16 +39,15 @@ class WindowsReleasePatchTests(unittest.TestCase):
                 release.prepare(root, target)
                 self.assertEqual(metadata.call_args.args[0][-1], target)
                 config = (root / ".cargo/config.toml").read_text(encoding="utf-8")
-                arm64 = target == "aarch64-pc-windows-msvc"
-                self.assertEqual("yep-cache-line-size" in config, arm64)
+                self.assertNotIn("yep-cache-line-size", config)
                 self.assertIn("surfman", config)
                 self.assertIn("iceoryx2-pal-posix", config)
                 update = run.call_args_list[-1].args[0]
-                self.assertEqual("--offline" in update, not arm64)
-                self.assertEqual("yep-cache-line-size" in update, arm64)
-                self.assertEqual(len(run.call_args_list), 2 * (3 if arm64 else 2) + 1)
+                self.assertIn("--offline", update)
+                self.assertNotIn("yep-cache-line-size", update)
+                self.assertEqual(len(run.call_args_list), 5)
 
-    def test_arm64_applies_cache_line_fix_and_resolves_new_dependency(self):
+    def test_arm64_uses_only_required_release_patches(self):
         self.prepare("aarch64-pc-windows-msvc")
 
     def test_x64_retains_existing_patches(self):

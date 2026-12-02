@@ -13,12 +13,6 @@ PATCHES = (
     ("iceoryx2-pal-posix", "0.10.1", "iceoryx2-pal-posix-0.10.1-remove-uds.patch"),
 )
 
-# kiddo runs cache-line detection in a host build script. Windows ARM64 must
-# query Win32 instead of reading CTR_EL0, which traps in Windows user mode.
-ARM64_PATCHES = (
-    ("yep-cache-line-size", "0.9.3", "yep-cache-line-size-0.9.3-windows-arm64.patch"),
-)
-
 
 def prepare(root, target="x86_64-pc-windows-msvc"):
     config = root / ".cargo/config.toml"
@@ -31,12 +25,7 @@ def prepare(root, target="x86_64-pc-windows-msvc"):
     ))
     replacements = ["[patch.crates-io]"]
     update = ["cargo", "update", "--offline"]
-    if target == "aarch64-pc-windows-msvc":
-        # The cache-line fix introduces a target-specific windows 0.58
-        # dependency that a fresh runner may not have cached yet.
-        update.remove("--offline")
-    patches = PATCHES + (ARM64_PATCHES if target == "aarch64-pc-windows-msvc" else ())
-    for name, version, patch_name in patches:
+    for name, version, patch_name in PATCHES:
         package, = [item for item in metadata["packages"] if item["name"] == name]
         if package["version"] != version or not (package["source"] or "").startswith("registry+"):
             raise RuntimeError(f"Review the release patch when changing {name} versions or sources")
