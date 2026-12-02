@@ -6,7 +6,7 @@ use surfman::{
     SurfaceType,
 };
 
-use crate::{Scene, shader::CameraState};
+use crate::{Antialiasing, ImageOptions, Scene, shader::CameraState};
 
 use super::canvas::Shader;
 use super::silhouette::Destination;
@@ -20,9 +20,10 @@ surfman::declare_surfman!();
 /// Returned images use straight (unassociated) alpha, as required by PNG.
 pub struct ImageRenderer;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub enum ImageBackground {
     Scene,
+    Transparent,
     Color([f32; 4]),
 }
 
@@ -61,17 +62,82 @@ impl ImageRenderer {
         height: u32,
         background: ImageBackground,
     ) -> Result<ImageBuffer<Rgba<u8>, Vec<u8>>, String> {
-        if width == 0 || height == 0 {
-            return Err("width and height must be non-zero".to_owned());
-        }
-        offscreen_trace("creating offscreen GL backend");
+        Self::render_config(
+            scene,
+            &ImageOptions::new(width, height).background(background),
+            true,
+        )
+    }
+
+    pub fn render_options(
+        scene: &Scene,
+        options: &ImageOptions,
+    ) -> Result<ImageBuffer<Rgba<u8>, Vec<u8>>, String> {
+        Self::render_config(scene, options, false)
+    }
+
+    fn render_config(
+        scene: &Scene,
+        options: &ImageOptions,
+        legacy: bool,
+    ) -> Result<ImageBuffer<Rgba<u8>, Vec<u8>>, String> {
+        options.validate()?;
+        let scale = match options.antialiasing {
+            Antialiasing::Supersampling { scale } => u32::from(scale),
+            _ => 1,
+        };
+        let (width, height) = (options.width * scale, options.height * scale);
         let mut gl = OffscreenGl::new()?;
-        offscreen_trace("created offscreen GL backend");
-        let mut image = gl.render(scene, width, height, background)?;
-        // GL blending and MSAA resolve produce premultiplied RGB. Convert only
-        // at this public image boundary, shared by raw images and both PNG APIs.
+        let limit = unsafe {
+            gl.gl
+                .get_parameter_i32(glow::MAX_RENDERBUFFER_SIZE)
+                .min(gl.gl.get_parameter_i32(glow::MAX_TEXTURE_SIZE))
+        };
+        if width > limit as u32 || height > limit as u32 {
+            return Err(format!(
+                "Internal render size {width}x{height} exceeds GL limit {limit}"
+            ));
+        }
+        let samples = match options.antialiasing {
+            Antialiasing::Auto if legacy => offscreen_samples(&gl.gl),
+            Antialiasing::Auto => default_samples(&gl.gl),
+            Antialiasing::None | Antialiasing::Supersampling { .. } => 1,
+            Antialiasing::Msaa { samples } => {
+                let max = unsafe { gl.gl.get_parameter_i32(glow::MAX_SAMPLES) };
+                if i32::from(samples) > max {
+                    return Err(format!("Requested MSAA {samples} exceeds GL limit {max}"));
+                }
+                if scene.silhouettes.is_some()
+                    || scene
+                        .named_shapes
+                        .values()
+                        .chain(scene.unnamed_shapes.iter())
+                        .any(|shape| shape.silhouette_settings().is_some())
+                {
+                    return Err("MSAA with silhouettes is unsupported; use supersampling".into());
+                }
+                i32::from(samples)
+            }
+        };
+        let mut image = gl.render(
+            scene,
+            width,
+            height,
+            options.background,
+            samples,
+            scale as f32,
+            matches!(options.antialiasing, Antialiasing::Msaa { .. }),
+        )?;
+        // Filter premultiplied pixels before converting to straight PNG alpha.
+        if scale > 1 {
+            image = image::imageops::resize(
+                &image,
+                options.width,
+                options.height,
+                image::imageops::FilterType::Triangle,
+            );
+        }
         unpremultiply_rgba(image.as_mut());
-        offscreen_trace("completed offscreen render");
         Ok(image)
     }
 
@@ -185,6 +251,9 @@ impl OffscreenGl {
         width: u32,
         height: u32,
         background: ImageBackground,
+        samples: i32,
+        pixel_scale: f32,
+        strict_samples: bool,
     ) -> Result<ImageBuffer<Rgba<u8>, Vec<u8>>, String> {
         if width == 0 || height == 0 {
             return Err("width and height must be non-zero".to_owned());
@@ -195,6 +264,10 @@ impl OffscreenGl {
         let mut shader =
             Shader::new(gl, scene).ok_or_else(|| "failed to initialize shader".to_owned())?;
         offscreen_trace("created scene shader");
+        let background = match background {
+            ImageBackground::Transparent => ImageBackground::Color([0.; 4]),
+            other => other,
+        };
         if let ImageBackground::Color(background_color) = background {
             let color = Vec4::from_array(background_color);
             // The background pass writes without blending, so it must seed the
@@ -203,7 +276,6 @@ impl OffscreenGl {
         }
         let camera_state = scene.camera_state.unwrap_or_else(CameraState::default);
         let aspect_ratio = width as f32 / height as f32;
-        let samples = offscreen_samples(gl);
 
         unsafe {
             if samples == 1 {
@@ -214,6 +286,7 @@ impl OffscreenGl {
                     aspect_ratio,
                     width,
                     height,
+                    pixel_scale,
                 );
             }
 
@@ -229,6 +302,8 @@ impl OffscreenGl {
                 width as i32,
                 height as i32,
             );
+            let color_samples =
+                gl.get_renderbuffer_parameter_i32(glow::RENDERBUFFER, glow::RENDERBUFFER_SAMPLES);
             gl.framebuffer_renderbuffer(
                 glow::FRAMEBUFFER,
                 glow::COLOR_ATTACHMENT0,
@@ -252,6 +327,17 @@ impl OffscreenGl {
                 Some(msaa_depth),
             );
 
+            let depth_samples =
+                gl.get_renderbuffer_parameter_i32(glow::RENDERBUFFER, glow::RENDERBUFFER_SAMPLES);
+            if strict_samples && (color_samples != samples || depth_samples != samples) {
+                gl.bind_framebuffer(glow::FRAMEBUFFER, None);
+                gl.delete_renderbuffer(msaa_depth);
+                gl.delete_renderbuffer(msaa_color);
+                gl.delete_framebuffer(msaa_framebuffer);
+                return Err(format!(
+                    "Requested MSAA {samples} unsupported: backend allocated color={color_samples}, depth={depth_samples} samples"
+                ));
+            }
             let status = gl.check_framebuffer_status(glow::FRAMEBUFFER);
             if status != glow::FRAMEBUFFER_COMPLETE {
                 gl.delete_renderbuffer(msaa_depth);
@@ -268,7 +354,7 @@ impl OffscreenGl {
                 gl,
                 aspect_ratio,
                 &camera_state,
-                1.0,
+                pixel_scale,
                 true,
                 Destination {
                     framebuffer: Some(msaa_framebuffer),
@@ -375,6 +461,7 @@ unsafe fn render_single_sample(
     aspect_ratio: f32,
     width: u32,
     height: u32,
+    pixel_scale: f32,
 ) -> Result<ImageBuffer<Rgba<u8>, Vec<u8>>, String> {
     offscreen_trace("creating single-sample framebuffer");
     let framebuffer = gl.create_framebuffer().map_err(|err| err.to_string())?;
@@ -443,7 +530,7 @@ unsafe fn render_single_sample(
         gl,
         aspect_ratio,
         camera_state,
-        1.0,
+        pixel_scale,
         false,
         Destination {
             framebuffer: Some(framebuffer),
@@ -493,13 +580,17 @@ fn offscreen_samples(gl: &glow::Context) -> i32 {
         .ok()
         .and_then(|value| value.parse::<i32>().ok());
 
-    let default_samples = if software_gl_requested() || software_gl_renderer(gl) {
+    let default_samples = default_samples(gl);
+    let requested = requested.unwrap_or(default_samples).clamp(1, 16);
+    unsafe { requested.min(gl.get_parameter_i32(glow::MAX_SAMPLES).max(1)) }
+}
+
+fn default_samples(gl: &glow::Context) -> i32 {
+    let requested = if software_gl_requested() || software_gl_renderer(gl) {
         1
     } else {
         4
     };
-    let requested = requested.unwrap_or(default_samples).clamp(1, 16);
-
     unsafe {
         let max_samples = gl.get_parameter_i32(glow::MAX_SAMPLES).max(1);
         requested.min(max_samples)

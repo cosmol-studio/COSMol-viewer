@@ -1,7 +1,10 @@
 //! Offscreen image projection and isolated renderer lifecycle.
 use crate::input::ColorInput;
 use crate::scene::Scene;
-use cosmol_viewer_core::{ImageBackground, ImageRenderer, scene::Scene as _Scene};
+use cosmol_viewer_core::{
+    Antialiasing as NativeAA, ImageBackground, ImageOptions as NativeOptions, ImageRenderer,
+    scene::Scene as _Scene,
+};
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -11,184 +14,227 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+/// Antialiasing for static images. Values are immutable and reusable.
+#[pyclass(module = "cosmol_viewer", frozen)]
+#[derive(Clone)]
+pub struct Antialiasing {
+    inner: NativeAA,
+}
+
+#[pymethods]
+impl Antialiasing {
+    #[staticmethod]
+    fn auto() -> Self {
+        Self {
+            inner: NativeAA::Auto,
+        }
+    }
+    #[staticmethod]
+    fn none() -> Self {
+        Self {
+            inner: NativeAA::None,
+        }
+    }
+    #[staticmethod]
+    fn msaa(samples: u8) -> PyResult<Self> {
+        Ok(Self {
+            inner: NativeAA::msaa(samples).map_err(PyValueError::new_err)?,
+        })
+    }
+    #[staticmethod]
+    fn supersampling(scale: u8) -> PyResult<Self> {
+        Ok(Self {
+            inner: NativeAA::supersampling(scale).map_err(PyValueError::new_err)?,
+        })
+    }
+}
+
+/// Immutable final-image configuration, independent of interactive viewers.
+#[pyclass(module = "cosmol_viewer", frozen)]
+#[derive(Clone)]
+pub struct ImageOptions {
+    inner: NativeOptions,
+}
+
+#[pymethods]
+impl ImageOptions {
+    #[new]
+    #[pyo3(signature = (*, width=800, height=600, background=None, antialiasing=None))]
+    fn new(
+        width: u32,
+        height: u32,
+        background: Option<BackgroundInput>,
+        antialiasing: Option<&Antialiasing>,
+    ) -> PyResult<Self> {
+        let inner = NativeOptions::new(width, height)
+            .background(image_background(background)?.into())
+            .antialiasing(antialiasing.map_or(NativeAA::Auto, |aa| aa.inner));
+        inner.validate().map_err(PyValueError::new_err)?;
+        Ok(Self { inner })
+    }
+    #[getter]
+    fn width(&self) -> u32 {
+        self.inner.width()
+    }
+    #[getter]
+    fn height(&self) -> u32 {
+        self.inner.height()
+    }
+}
+
+// Legacy calls still honor the existing sampling environment override. Explicit
+// options are serialized verbatim into the isolated renderer, without process-global mutation.
+#[derive(Serialize, Deserialize)]
+struct RenderSettings {
+    options: NativeOptions,
+    legacy: bool,
+}
+
+fn settings(
+    width: Option<u32>,
+    height: Option<u32>,
+    background: Option<BackgroundInput>,
+    options: Option<&ImageOptions>,
+    defaults: (u32, u32),
+) -> PyResult<RenderSettings> {
+    if let Some(options) = options {
+        if width.is_some() || height.is_some() || background.is_some() {
+            return Err(pyo3::exceptions::PyTypeError::new_err(
+                "options cannot be combined with width, height or background",
+            ));
+        }
+        return Ok(RenderSettings {
+            options: options.inner.clone(),
+            legacy: false,
+        });
+    }
+    let options = NativeOptions::new(width.unwrap_or(defaults.0), height.unwrap_or(defaults.1))
+        .background(image_background(background)?.into());
+    options.validate().map_err(PyValueError::new_err)?;
+    Ok(RenderSettings {
+        options,
+        legacy: true,
+    })
+}
+
+fn render_png(scene: &_Scene, settings: &RenderSettings) -> Result<Vec<u8>, String> {
+    if settings.legacy {
+        ImageRenderer::render_png_bytes_with_background(
+            scene,
+            settings.options.width(),
+            settings.options.height(),
+            settings.options.image_background(),
+        )
+    } else {
+        scene.to_png(&settings.options)
+    }
+}
+
 #[pymethods]
 impl Scene {
-    #[doc = r#"
-Render this scene directly to a PNG file.
-
-This path uses the native offscreen renderer and does not depend on a Viewer,
-notebook JavaScript, or the current display size. On platforms with a headless
-GL path, the in-process renderer avoids creating a GUI event loop. If the
-in-process renderer cannot be created after a native viewer has already run,
-``save_image`` automatically retries in an isolated Python subprocess. Google
-Colab uses the isolated software-rendering path automatically. Set
-``COSMOL_VIEWER_RENDER_ISOLATED=1`` to force the isolated path elsewhere.
-
-Parameters
-----------
-path : str or os.PathLike[str]
-    Output PNG path.
-width : int, optional
-    Output image width in pixels.
-height : int, optional
-    Output image height in pixels.
-background : str or [int, int, int] or [int, int, int, int], optional
-    Export background. If omitted, use the scene background. Use
-    ``"transparent"`` for a transparent PNG, a hex color such as ``#ffffff``,
-    ``#ffffffff``, or an RGB/RGBA sequence.
-"#]
-    #[pyo3(signature = (path, width=800, height=600, background=None))]
+    /// Render a PNG independently of any interactive Viewer. Pass ImageOptions
+    /// for explicit quality settings; otherwise dimensions default to 800x600.
+    /// options cannot be combined with width, height or background.
+    #[pyo3(signature = (path, width=None, height=None, background=None, *, options=None))]
     pub fn save_image(
         &self,
         path: PathBuf,
-        width: u32,
-        height: u32,
+        width: Option<u32>,
+        height: Option<u32>,
         background: Option<BackgroundInput>,
+        options: Option<&ImageOptions>,
     ) -> PyResult<()> {
-        let background = image_background(background)?;
-        if render_images_in_child_process() {
-            return render_scene_in_child_process(
-                &self.inner,
-                &path,
-                width,
-                height,
-                background,
-                false,
-            );
-        }
-
-        let output_path = absolutize_output_path(&path)?;
-        match ImageRenderer::save_png_with_background(
-            &self.inner,
-            &output_path,
-            width,
-            height,
-            background.into(),
-        ) {
-            Ok(()) => Ok(()),
-            Err(err) if should_retry_image_render_in_child_process(&err) => {
-                render_scene_in_child_process(
-                    &self.inner,
-                    &output_path,
-                    width,
-                    height,
-                    background,
-                    false,
-                )
-            }
-            Err(err) => Err(PyRuntimeError::new_err(format!(
-                "Error saving image: {err}"
-            ))),
-        }
-    }
-
-    #[doc = r#"
-Render this scene directly to PNG bytes.
-
-This is useful in notebooks when you want to display or store an image without
-round-tripping through the browser canvas. On platforms with a headless GL path,
-the in-process renderer avoids creating a GUI event loop. If the in-process
-renderer cannot be created after a native viewer has already run, ``to_png``
-automatically retries in an isolated Python subprocess. Google Colab uses the
-isolated software-rendering path automatically. Set
-``COSMOL_VIEWER_RENDER_ISOLATED=1`` to force the isolated path elsewhere.
-
-Parameters
-----------
-background : str or sequence, optional
-    If omitted, use the scene background. Use ``"transparent"`` for transparent
-    PNG output or pass a color such as ``#ffffff`` or ``[255, 255, 255, 255]``.
-"#]
-    #[pyo3(signature = (width=800, height=600, background=None))]
-    pub fn to_png<'py>(
-        &self,
-        py: Python<'py>,
-        width: u32,
-        height: u32,
-        background: Option<BackgroundInput>,
-    ) -> PyResult<Bound<'py, PyBytes>> {
-        let background = image_background(background)?;
+        let settings = settings(width, height, background, options, (800, 600))?;
+        let path = absolutize_output_path(&path)?;
         if !render_images_in_child_process() {
-            match ImageRenderer::render_png_bytes_with_background(
-                &self.inner,
-                width,
-                height,
-                background.into(),
-            ) {
-                Ok(bytes) => return Ok(PyBytes::new(py, &bytes)),
-                Err(err) if !should_retry_image_render_in_child_process(&err) => {
+            match render_png(&self.inner, &settings) {
+                Ok(bytes) => {
+                    return std::fs::write(path, bytes)
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()));
+                }
+                Err(error) if !should_retry_image_render_in_child_process(&error) => {
                     return Err(PyRuntimeError::new_err(format!(
-                        "Error rendering image: {err}"
+                        "Error saving image: {error}"
                     )));
                 }
                 Err(_) => {}
             }
         }
+        render_scene_in_child_process(&self.inner, &path, &settings, false)
+    }
 
-        let bytes =
-            render_scene_to_png_bytes_in_child_process(&self.inner, width, height, background)?;
+    /// Return PNG bytes. Uses the same options and rendering path as save_image.
+    #[pyo3(signature = (width=None, height=None, background=None, *, options=None))]
+    pub fn to_png<'py>(
+        &self,
+        py: Python<'py>,
+        width: Option<u32>,
+        height: Option<u32>,
+        background: Option<BackgroundInput>,
+        options: Option<&ImageOptions>,
+    ) -> PyResult<Bound<'py, PyBytes>> {
+        let settings = settings(width, height, background, options, (800, 600))?;
+        let bytes = render_bytes(&self.inner, &settings)?;
         Ok(PyBytes::new(py, &bytes))
     }
 
-    #[doc = r#"
-Display this scene as a static PNG in a notebook.
-
-This method does not create an interactive viewer. It renders through the same
-offscreen path as ``scene.to_png(...)`` and displays the resulting PNG with
-``IPython.display``. The optional ``background`` argument follows
-``scene.to_png(...)``.
-"#]
-    #[pyo3(signature = (width=1200, height=900, background=None))]
+    /// Display a static PNG in IPython. Defaults to 1200x900 without options.
+    #[pyo3(signature = (width=None, height=None, background=None, *, options=None))]
     pub fn display(
         &self,
         py: Python,
-        width: u32,
-        height: u32,
+        width: Option<u32>,
+        height: Option<u32>,
         background: Option<BackgroundInput>,
+        options: Option<&ImageOptions>,
     ) -> PyResult<()> {
-        let bytes = self.to_png(py, width, height, background)?;
-        let display_mod = py.import("IPython.display").map_err(|err| {
-            PyRuntimeError::new_err(format!(
-                "scene.display(...) requires IPython.display: {err}"
-            ))
-        })?;
-        let image = display_mod.getattr("Image")?.call1((bytes,))?;
-        display_mod.call_method1("display", (image,))?;
+        let settings = settings(width, height, background, options, (1200, 900))?;
+        let bytes = render_bytes(&self.inner, &settings)?;
+        let display = py.import("IPython.display")?;
+        let image = display
+            .getattr("Image")?
+            .call1((PyBytes::new(py, &bytes),))?;
+        display.call_method1("display", (image,))?;
         Ok(())
     }
 
     #[staticmethod]
-
-    pub fn _render_json_to_png_file(
+    fn _render_json_to_png_file(
         json_path: &str,
         output_path: PathBuf,
-        width: u32,
-        height: u32,
-        background_json: &str,
+        settings_json: &str,
     ) -> PyResult<()> {
         let json = std::fs::read_to_string(json_path)
-            .map_err(|err| PyRuntimeError::new_err(format!("Error reading scene JSON: {err}")))?;
-        let scene: _Scene = serde_json::from_str(&json)
-            .map_err(|err| PyRuntimeError::new_err(format!("Error parsing scene JSON: {err}")))?;
-        let background: StaticImageBackground = serde_json::from_str(background_json)
-            .map_err(|err| PyRuntimeError::new_err(format!("Error parsing background: {err}")))?;
-        ImageRenderer::save_png_with_background(
-            &scene,
-            output_path,
-            width,
-            height,
-            background.into(),
-        )
-        .map_err(|err| PyRuntimeError::new_err(format!("Error saving image: {err}")))
+            .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+        let scene: _Scene =
+            serde_json::from_str(&json).map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+        let settings: RenderSettings = serde_json::from_str(settings_json)
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        settings.options.validate().map_err(PyValueError::new_err)?;
+        let bytes = render_png(&scene, &settings).map_err(PyRuntimeError::new_err)?;
+        std::fs::write(output_path, bytes).map_err(|e| PyRuntimeError::new_err(e.to_string()))
     }
+}
+
+fn render_bytes(scene: &_Scene, settings: &RenderSettings) -> PyResult<Vec<u8>> {
+    if !render_images_in_child_process() {
+        match render_png(scene, settings) {
+            Ok(bytes) => return Ok(bytes),
+            Err(error) if !should_retry_image_render_in_child_process(&error) => {
+                return Err(PyRuntimeError::new_err(format!(
+                    "Error rendering image: {error}"
+                )));
+            }
+            Err(_) => {}
+        }
+    }
+    render_scene_to_png_bytes_in_child_process(scene, settings)
 }
 
 fn render_scene_in_child_process(
     scene: &_Scene,
     output_path: &Path,
-    width: u32,
-    height: u32,
-    background: StaticImageBackground,
+    settings: &RenderSettings,
     remove_output_on_error: bool,
 ) -> PyResult<()> {
     let scene_path = unique_temp_path("cosmol_viewer_scene", "json")?;
@@ -202,13 +248,14 @@ fn render_scene_in_child_process(
         "import os\n",
         "import sys\n",
         "from cosmol_viewer import Scene\n",
-        "Scene._render_json_to_png_file(sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5])\n",
+        "Scene._render_json_to_png_file(sys.argv[1], sys.argv[2], sys.argv[3])\n",
         // The process exists solely to isolate native rendering. Once the PNG
         // is complete, skip Python extension and Mesa process-exit teardown.
         "os._exit(0)\n",
     );
-    let background_json = serde_json::to_string(&background)
-        .map_err(|err| PyRuntimeError::new_err(format!("Error serializing background: {err}")))?;
+    let settings_json = serde_json::to_string(settings).map_err(|err| {
+        PyRuntimeError::new_err(format!("Error serializing image options: {err}"))
+    })?;
 
     let python_exe = std::env::current_exe().map_err(|err| {
         PyRuntimeError::new_err(format!("Error locating Python executable: {err}"))
@@ -217,9 +264,7 @@ fn render_scene_in_child_process(
         script,
         scene_path: &scene_path,
         output_path: &output_path,
-        width,
-        height,
-        background_json: &background_json,
+        settings_json: &settings_json,
     };
     let colab = is_google_colab_environment();
     let output = run_image_renderer(&python_exe, &arguments, colab)?;
@@ -244,9 +289,7 @@ struct ChildRenderArguments<'a> {
     script: &'a str,
     scene_path: &'a Path,
     output_path: &'a Path,
-    width: u32,
-    height: u32,
-    background_json: &'a str,
+    settings_json: &'a str,
 }
 
 fn run_image_renderer(
@@ -260,9 +303,7 @@ fn run_image_renderer(
         .arg(arguments.script)
         .arg(arguments.scene_path)
         .arg(arguments.output_path)
-        .arg(arguments.width.to_string())
-        .arg(arguments.height.to_string())
-        .arg(arguments.background_json);
+        .arg(arguments.settings_json);
 
     configure_colab_render_environment(&mut command, colab, |name| std::env::var_os(name));
 
@@ -302,12 +343,10 @@ fn format_child_failure(label: &str, output: &Output) -> String {
 
 fn render_scene_to_png_bytes_in_child_process(
     scene: &_Scene,
-    width: u32,
-    height: u32,
-    background: StaticImageBackground,
+    settings: &RenderSettings,
 ) -> PyResult<Vec<u8>> {
     let output_path = unique_temp_path("cosmol_viewer_image", "png")?;
-    render_scene_in_child_process(scene, &output_path, width, height, background, true)?;
+    render_scene_in_child_process(scene, &output_path, settings, true)?;
     let bytes = std::fs::read(&output_path)
         .map_err(|err| PyRuntimeError::new_err(format!("Error reading rendered image: {err}")))?;
     let _ = std::fs::remove_file(output_path);

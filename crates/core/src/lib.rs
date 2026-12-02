@@ -31,6 +31,10 @@ pub use eframe;
 use eframe::egui::{self, Ui};
 #[cfg(not(target_arch = "wasm32"))]
 pub use shader::{ImageBackground, ImageRenderer};
+#[cfg(not(target_arch = "wasm32"))]
+mod image_export;
+#[cfg(not(target_arch = "wasm32"))]
+pub use image_export::{Antialiasing, ImageOptions};
 
 use eframe::egui::{Color32, Stroke, UserData, ViewportCommand};
 

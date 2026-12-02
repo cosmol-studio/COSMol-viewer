@@ -1,7 +1,7 @@
 pub use cosmol_viewer_core::binding_contract;
 pub use cosmol_viewer_core::shapes;
 #[cfg(not(target_arch = "wasm32"))]
-pub use cosmol_viewer_core::{ImageRenderer, NativeGuiViewer as Viewer};
+pub use cosmol_viewer_core::{Antialiasing, ImageOptions, ImageBackground, ImageRenderer, NativeGuiViewer as Viewer};
 pub use cosmol_viewer_core::{
     RenderQuality, parser,
     scene::{Animation, Multishadow, Scene, Silhouettes},

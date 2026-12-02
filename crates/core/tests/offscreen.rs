@@ -1,11 +1,54 @@
 use cosmol_viewer_core::{
-    ImageBackground, ImageRenderer,
+    Antialiasing, ImageOptions, ImageBackground, ImageRenderer,
     scene::{Multishadow, Scene, Silhouettes},
     selection::select,
     shapes::{Sphere, Stick},
     styles::{BallAndStick, Cartoon, Surface},
     utils::Color,
 };
+
+#[test]
+fn image_options_reject_invalid_quality_and_dimensions_without_gl() {
+    for samples in [0, 1, 3, 17, 255] {
+        assert!(Antialiasing::msaa(samples).is_err());
+    }
+    for scale in [0, 1, 5, 255] {
+        assert!(Antialiasing::supersampling(scale).is_err());
+    }
+    let scene = Scene::new();
+    for options in [
+        ImageOptions::new(0, 32),
+        ImageOptions::new(u32::MAX, 32).antialiasing(Antialiasing::Supersampling { scale: 2 }),
+        ImageOptions::new(32, 32).antialiasing(Antialiasing::Msaa { samples: 3 }),
+    ] {
+        assert!(scene.to_png(&options).is_err());
+    }
+}
+
+#[test]
+#[ignore = "requires an available OpenGL backend"]
+fn supersampled_scene_exports_preserve_size_alpha_and_quality() {
+    let mut scene = Scene::new();
+    scene.add(Sphere::new([0., 0., 0.], 1.)).unwrap();
+    let plain = ImageOptions::new(96, 80).background(ImageBackground::Transparent)
+        .antialiasing(Antialiasing::None);
+    let supersampled = plain.clone().antialiasing(Antialiasing::supersampling(2).unwrap());
+    let base = ImageRenderer::render_options(&scene, &plain).unwrap();
+    let image = ImageRenderer::render_options(&scene, &supersampled).unwrap();
+    assert_eq!(image.dimensions(), (96, 80));
+    assert_eq!(image.get_pixel(0, 0).0, [0, 0, 0, 0]);
+    assert_ne!(image, base);
+    assert!(image.pixels().any(|p| p[3] > 0 && p[3] < 255));
+    let png = scene.to_png(&supersampled).unwrap();
+    assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8(), image);
+    let path = std::env::temp_dir().join(format!("viewer-quality-{}.png", std::process::id()));
+    scene.save_image(&path, &supersampled).unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), png);
+    std::fs::remove_file(path).unwrap();
+    scene.set_silhouettes(Some(Silhouettes { width: 2., ..Default::default() })).unwrap();
+    assert!(scene.to_png(&plain.clone().antialiasing(Antialiasing::msaa(4).unwrap())).is_err());
+    assert!(scene.to_png(&supersampled).is_ok());
+}
 
 #[test]
 fn rejects_zero_dimensions_before_initializing_gl() {

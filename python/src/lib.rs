@@ -27,6 +27,8 @@ pub fn binding_contract_json() -> String {
 #[pymodule]
 mod cosmol_viewer {
     #[pymodule_export]
+    use super::image::{Antialiasing, ImageOptions};
+    #[pymodule_export]
     use super::selection::{Selection, Selector, select};
     #[pymodule_export]
     use super::shapes::{PySphere, PyStick};
