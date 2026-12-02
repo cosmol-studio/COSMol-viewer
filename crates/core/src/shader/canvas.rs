@@ -17,11 +17,11 @@ use crate::shapes::Sphere;
 use crate::shapes::SphereInstance;
 use crate::shapes::Stick;
 use crate::shapes::StickInstance;
-use crate::utils::{InstanceGroups, IntoInstanceGroups, MeshData, ToMesh};
+use crate::utils::{InstanceGroups, MeshData};
 use crate::utils::{Interpolatable, Logger};
 
 use super::multishadow::MultishadowPass;
-use super::silhouette::{Destination, SilhouettePass};
+use super::silhouette::{Destination, SampleMask, SilhouettePass};
 
 const OPAQUE_ALPHA_THRESHOLD: f32 = 0.99;
 const SILHOUETTE_ATTRIBUTE: u32 = 10;
@@ -71,6 +71,9 @@ struct SceneAlphaCoverage {
 }
 
 impl SceneAlphaCoverage {
+    fn has_opaque(self) -> bool {
+        self.meshes.opaque || self.spheres.opaque || self.sticks.opaque
+    }
     fn has_transparent(self) -> bool {
         self.meshes.transparent || self.spheres.transparent || self.sticks.transparent
     }
@@ -300,6 +303,12 @@ pub struct Canvas<L: Logger> {
 }
 
 impl<L: Logger> Canvas<L> {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) unsafe fn set_sample_mask(&self, address: *const std::ffi::c_void) {
+        unsafe {
+            self.shader.lock().set_sample_mask(address);
+        }
+    }
     pub fn new(gl: Arc<eframe::glow::Context>, scene: &Scene, logger: L) -> Option<Self> {
         let camera_state = scene.camera_state.unwrap_or(CameraState::default());
         Some(Self {
@@ -649,8 +658,10 @@ struct ScopedSilhouettes {
 }
 
 pub(super) struct Shader {
+    sample_mask: Option<SampleMask>,
     program: Option<glow::Program>,
     program_bg: glow::Program,
+    background_color_uniform: Option<glow::UniformLocation>,
     vao_bg: glow::VertexArray,
     program_sphere: Option<glow::Program>,
     program_stick: Option<glow::Program>,
@@ -694,6 +705,10 @@ pub(super) struct Shader {
 
 #[expect(unsafe_code)] // we need unsafe code to use glow
 impl Shader {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) unsafe fn set_sample_mask(&mut self, address: *const std::ffi::c_void) {
+        self.sample_mask = unsafe { SampleMask::from_address(address) };
+    }
     #[allow(unsafe_op_in_unsafe_fn)]
     pub(super) unsafe fn compile_program(
         gl: &glow::Context,
@@ -714,14 +729,16 @@ impl Shader {
             let shader = gl
                 .create_shader(*shader_type)
                 .expect("Cannot create shader");
-            gl.shader_source(
-                shader,
-                &format!(
+            let source = if shader_source.starts_with("#version ") {
+                (*shader_source).to_owned()
+            } else {
+                format!(
                     "{}\n{}",
                     shader_version.version_declaration(),
                     shader_source
-                ),
-            );
+                )
+            };
+            gl.shader_source(shader, &source);
             gl.compile_shader(shader);
             assert!(
                 gl.get_shader_compile_status(shader),
@@ -902,8 +919,10 @@ impl Shader {
             // 8. Create shader instance struct
             // =========================
             let mut shader_instance = Self {
+                sample_mask: None,
                 program: None,
                 program_bg,
+                background_color_uniform: gl.get_uniform_location(program_bg, "background_color"),
                 vao_bg,
                 program_sphere: None,
                 program_stick: None,
@@ -1230,13 +1249,53 @@ impl Shader {
 
     fn collect_geometry(&mut self, scene: &Scene) -> InstanceGroups {
         let shapes = scene.named_shapes.values().chain(&scene.unnamed_shapes);
-        if !shapes
-            .clone()
-            .any(|shape| shape.silhouette_settings().is_some())
-        {
+        let mut effective_styles = shapes.clone().map(|shape| {
+            shape
+                .silhouette_settings()
+                .or(self.silhouettes)
+                .filter(|settings| settings.width > 0.0)
+        });
+        let first = effective_styles.next().unwrap_or(None);
+        // Equal effective styles need neither per-vertex tags nor a style texture.
+        // Include unstyled occluders and explicit width-zero overrides in the comparison.
+        let uniform = effective_styles.all(|settings| settings == first);
+        if uniform {
+            self.silhouettes = first;
             self.scoped_silhouettes = None;
-            for mesh in scene._get_meshes() {
-                self.append_mesh(&mesh);
+            use rayon::prelude::*;
+            // Keep the existing parallel batch order, borrowing Display geometry.
+            let (named, unnamed): (Vec<_>, Vec<_>) = rayon::join(
+                || {
+                    scene
+                        .named_shapes
+                        .par_iter()
+                        .map(|(_, shape)| shape.render_mesh(scene.scale))
+                        .collect()
+                },
+                || {
+                    scene
+                        .unnamed_shapes
+                        .par_iter()
+                        .map(|shape| shape.render_mesh(scene.scale))
+                        .collect()
+                },
+            );
+            self.vertex3d.reserve(
+                named
+                    .iter()
+                    .chain(&unnamed)
+                    .map(|(mesh, _)| mesh.vertices.len())
+                    .sum(),
+            );
+            self.indices.reserve(
+                named
+                    .iter()
+                    .chain(&unnamed)
+                    .map(|(mesh, _)| mesh.indices.len())
+                    .sum(),
+            );
+            for (mesh, scale) in named.into_iter().chain(unnamed) {
+                self.append_mesh(&mesh, scale);
             }
             return scene.get_instances_grouped();
         }
@@ -1257,8 +1316,9 @@ impl Shader {
             } else {
                 0
             };
-            self.append_mesh(&shape.to_mesh(scene.scale));
-            groups.merge(shape.to_instance_group(scene.scale));
+            let (mesh, scale) = shape.render_mesh(scene.scale);
+            self.append_mesh(&mesh, scale);
+            shape.append_instances(scene.scale, &mut groups);
             // Tags use the same batching order as the uploaded render geometry.
             for (tags, len) in scopes.tags.iter_mut().zip([
                 self.vertex3d.len(),
@@ -1272,12 +1332,12 @@ impl Shader {
         groups
     }
 
-    fn append_mesh(&mut self, mesh: &MeshData) {
+    fn append_mesh(&mut self, mesh: &MeshData, scale: f32) {
         let offset = self.vertex3d.len() as u32;
         self.vertex3d
             .extend(mesh.vertices.iter().enumerate().map(|(i, pos)| {
                 Vertex3d {
-                    position: *pos,
+                    position: *pos * scale,
                     normal: mesh.normals[i],
                     color: mesh
                         .colors
@@ -1616,7 +1676,7 @@ impl Shader {
                 if self.silhouettes.is_some() || styles.iter().any(|style| style.width > 0.0) {
                     let pass = self
                         .silhouette_pass
-                        .get_or_insert_with(|| SilhouettePass::new(gl));
+                        .get_or_insert_with(|| SilhouettePass::new(gl, self.sample_mask));
                     match pass.begin(gl, &destination, styles) {
                         Ok(true) => {
                             let [near, far] = self
@@ -1648,7 +1708,7 @@ impl Shader {
 
             gl.enable(glow::DEPTH_TEST);
             #[cfg(not(target_arch = "wasm32"))]
-            if multisample && silhouette.is_none() {
+            if multisample {
                 gl.enable(glow::MULTISAMPLE);
             } else {
                 gl.disable(glow::MULTISAMPLE);
@@ -1664,8 +1724,7 @@ impl Shader {
             gl.use_program(Some(self.program_bg));
             gl.bind_vertex_array(Some(self.vao_bg));
             gl.uniform_4_f32_slice(
-                gl.get_uniform_location(self.program_bg, "background_color")
-                    .as_ref(),
+                self.background_color_uniform.as_ref(),
                 self.background_color.as_ref(),
             );
             gl.draw_arrays(glow::TRIANGLES, 0, 6);
@@ -1698,7 +1757,7 @@ impl Shader {
             );
 
             if self.alpha_coverage.has_transparent() {
-                if let Some(depth_span) = silhouette {
+                if let Some(depth_span) = silhouette.filter(|_| self.alpha_coverage.has_opaque()) {
                     // Leave opaque edges visible through the transparent layer.
                     silhouette_pass.unwrap().draw_edges(
                         gl,

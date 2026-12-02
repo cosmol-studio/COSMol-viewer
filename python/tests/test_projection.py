@@ -208,6 +208,31 @@ class InstalledCosmolkitTests(unittest.TestCase):
         scene.set_molecule_palette(cv.MoleculeColors.default())
         scene.set("first", first, cv.StickStyle())
 
+    def test_colors_preserve_style_type_and_call_order(self):
+        source = self.molecule()
+        colors = cv.MoleculeColors(elements={"C": "#72849A"}).with_atom_colors({1: "#00FF00"})
+        for cls in (cv.BallAndStick, cv.StickStyle, cv.SphereStyle):
+            expected = None
+            for position in (0, 1, 2):
+                with self.subTest(style=cls.__name__, position=position):
+                    style = cls()
+                    if position == 0:
+                        self.assertIs(style.colors(colors), style)
+                    style.color("#0000FF").opacity(0.6)
+                    if position == 1:
+                        self.assertIs(style.colors(colors), style)
+                    style.roughness(0.2).metallic(0.3).scale(1.4).silhouettes("#141414", 2)
+                    if cls is not cv.SphereStyle:
+                        style.show_bond_order(False)
+                    if position == 2:
+                        self.assertIs(style.colors(colors), style)
+                    scene = cv.Scene()
+                    scene.add(source, style)
+                    if expected is None:
+                        expected = repr(scene)
+                    else:
+                        self.assertEqual(repr(scene), expected)
+
     def test_real_source_selection_multiple_styles_and_named_replacement(self):
         ck = self.ck
         source = self.molecule()

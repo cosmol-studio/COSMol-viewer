@@ -204,6 +204,12 @@ impl<L: Logger> App<L> {
         logger.log("Creating new viewer app...");
         let gl = cc.gl.clone();
         let canvas = Canvas::new(gl.as_ref().unwrap().clone(), scene, logger).unwrap();
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(get_proc_address) = &cc.get_proc_address {
+            unsafe {
+                canvas.set_sample_mask(get_proc_address(c"glSampleMaski"));
+            }
+        }
         App {
             transport: None,
             _gl: gl,
@@ -219,6 +225,12 @@ impl<L: Logger> App<L> {
         logger.log("Creating new viewer app...");
         let gl = cc.gl.clone();
         let canvas = Canvas::new_play(gl.as_ref().unwrap().clone(), animation, logger).unwrap();
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(get_proc_address) = &cc.get_proc_address {
+            unsafe {
+                canvas.set_sample_mask(get_proc_address(c"glSampleMaski"));
+            }
+        }
         App {
             transport: None,
             _gl: gl,

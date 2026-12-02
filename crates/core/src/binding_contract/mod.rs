@@ -48,6 +48,8 @@ pub struct BindingProjection {
     pub command: Option<&'static str>,
     /// Optional notebook transport path, separate from the normal language API.
     pub notebook_endpoint: Option<&'static str>,
+    /// Defaults use this language's parameter names and literal syntax.
+    pub defaults: &'static [BindingDefault],
 }
 
 impl BindingProjection {
@@ -59,6 +61,7 @@ impl BindingProjection {
             unsupported_reason: None,
             command: None,
             notebook_endpoint: None,
+            defaults: &[],
         }
     }
 
@@ -75,6 +78,11 @@ impl BindingProjection {
         }
     }
 
+    pub const fn with_defaults(self, defaults: &'static [BindingDefault]) -> Self {
+        assert!(self.name.is_some());
+        Self { defaults, ..self }
+    }
+
     pub const fn unsupported(reason: &'static str) -> Self {
         assert!(!reason.is_empty());
         Self {
@@ -83,6 +91,7 @@ impl BindingProjection {
             unsupported_reason: Some(reason),
             command: None,
             notebook_endpoint: None,
+            defaults: &[],
         }
     }
 }
@@ -96,7 +105,7 @@ pub struct BindingParameter {
 #[derive(Clone, Copy, Debug, Serialize)]
 pub struct BindingDefault {
     pub parameter: &'static str,
-    pub python: &'static str,
+    pub value: &'static str,
 }
 
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -105,12 +114,12 @@ pub struct BindingContractEntry {
     pub rust_path: &'static str,
     pub rust_signature: &'static str,
     pub receiver: BindingReceiver,
+    /// Native Rust parameters, excluding the receiver. Projections may adapt them.
     pub parameters: &'static [BindingParameter],
     pub output_type: &'static str,
     pub rust_platforms: &'static [RuntimePlatform],
     pub python: BindingProjection,
     pub javascript: BindingProjection,
-    pub defaults: &'static [BindingDefault],
     pub notes: &'static str,
 }
 

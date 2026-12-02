@@ -10,6 +10,7 @@ use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
+use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -238,10 +239,15 @@ fn render_scene_in_child_process(
     remove_output_on_error: bool,
 ) -> PyResult<()> {
     let scene_path = unique_temp_path("cosmol_viewer_scene", "json")?;
-    let json = serde_json::to_string(scene)
-        .map_err(|err| PyRuntimeError::new_err(format!("Error serializing scene: {err}")))?;
-    std::fs::write(&scene_path, json)
+    let file = std::fs::File::create(&scene_path)
         .map_err(|err| PyRuntimeError::new_err(format!("Error writing scene JSON: {err}")))?;
+    let mut writer = BufWriter::new(file);
+    serde_json::to_writer(&mut writer, scene)
+        .map_err(|err| PyRuntimeError::new_err(format!("Error serializing scene: {err}")))?;
+    writer
+        .flush()
+        .map_err(|err| PyRuntimeError::new_err(format!("Error writing scene JSON: {err}")))?;
+    drop(writer);
 
     let output_path = absolutize_output_path(output_path)?;
     let script = concat!(

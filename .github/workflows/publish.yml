@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: "Publish dev/RC versions to PyPI, npm and Anaconda.org (stable releases require a tag push)"
+        description: "Publish dev/RC versions to PyPI and npm (stable releases require a tag push)"
         type: boolean
         default: false
 
@@ -21,7 +21,6 @@ jobs:
         needs: [build-wasm]
         outputs:
             manual_publish_allowed: ${{ steps.release_policy.outputs.manual_publish_allowed }}
-            conda_label: ${{ steps.release_policy.outputs.conda_label }}
 
         steps:
             - uses: actions/checkout@v4
@@ -92,7 +91,7 @@ jobs:
                   cp wasm/js/* wasm/README.md LICENSE wasm/pkg/
                   npm pkg set --prefix wasm/pkg \
                       name=@cosmol-studio/cosmol-viewer type=module main=index.js types=index.d.ts \
-                      'sideEffects[]=./index.js' dependencies.@cosmol-studio/cosmolkit=0.6.4 \
+                      'sideEffects[]=./index.js' dependencies.@cosmol-studio/cosmolkit=0.6.5 \
                       publishConfig.access=public \
                       "publishConfig.tag=$(node -p "require('./wasm/pkg/package.json').version.split('-')[1]?.split('.')[0] || 'latest'")"
                   npm pkg set --prefix wasm/pkg 'files[]=index.js'
@@ -111,7 +110,10 @@ jobs:
                   if-no-files-found: error
 
     build-wheels:
-        name: build wheel ${{ matrix.name }}
+        name: build wheels ${{ matrix.name }}
+        env:
+            # musl extensions must link the shared libc, not the default static CRT.
+            RUSTFLAGS: ${{ endsWith(matrix.target, '-musl') && '-C target-feature=-crt-static' || '' }}
         runs-on: ${{ matrix.os }}
         needs:
             - generate-stubs
@@ -120,14 +122,24 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - name: linux-x86_64
+                    - name: linux-glibc-x86_64
                       os: ubuntu-latest
                       target: x86_64-unknown-linux-gnu
                       manylinux: "2014"
-                    - name: linux-aarch64
-                      os: ubuntu-latest
+                    - name: linux-glibc-aarch64
+                      os: ubuntu-24.04-arm
                       target: aarch64-unknown-linux-gnu
                       manylinux: "2014"
+                    - name: linux-musl-x86_64
+                      os: ubuntu-latest
+                      target: x86_64-unknown-linux-musl
+                      manylinux: musllinux_1_2
+                      container: quay.io/pypa/musllinux_1_2_x86_64:latest
+                    - name: linux-musl-aarch64
+                      os: ubuntu-24.04-arm
+                      target: aarch64-unknown-linux-musl
+                      manylinux: musllinux_1_2
+                      container: quay.io/pypa/musllinux_1_2_aarch64:latest
                     - name: macos-x86_64
                       os: macos-latest
                       target: x86_64-apple-darwin
@@ -160,30 +172,12 @@ jobs:
                   name: wasm-pkg
                   path: wasm/pkg
 
-            - name: Setup CPython 3.11
-              if: runner.os != 'Linux'
-              id: py311
-              uses: actions/setup-python@v7
-              with:
-                  python-version: "3.11"
-                  update-environment: false
-                  architecture: ${{ (startsWith(matrix.target, 'aarch64-')) && 'arm64' || 'x64' }}
-
             - name: Setup CPython 3.12
               if: runner.os != 'Linux'
               id: py312
               uses: actions/setup-python@v7
               with:
                   python-version: "3.12"
-                  update-environment: false
-                  architecture: ${{ (startsWith(matrix.target, 'aarch64-')) && 'arm64' || 'x64' }}
-
-            - name: Setup CPython 3.13
-              if: runner.os != 'Linux'
-              id: py313
-              uses: actions/setup-python@v7
-              with:
-                  python-version: "3.13"
                   update-environment: false
                   architecture: ${{ (startsWith(matrix.target, 'aarch64-')) && 'arm64' || 'x64' }}
 
@@ -202,94 +196,46 @@ jobs:
               shell: bash
               run: '"${{ steps.py312.outputs.python-path }}" python/build_native_viewer.py --release --target ${{ matrix.target }}'
 
-            - name: Build abi3 wheel
+            - name: Build cp39-abi3 wheel
               uses: PyO3/maturin-action@v1
               with:
-                  version: "1.15.0"
+                  maturin-version: "1.15.0"
                   command: build
                   working-directory: python
                   target: ${{ matrix.target }}
                   manylinux: ${{ matrix.manylinux }}
-                  sccache: true
+                  container: ${{ matrix.container || 'auto' }}
+                  sccache: ${{ !endsWith(matrix.target, '-musl') }}
                   before-script-linux: |
                       # The action installs sccache after this hook; install it before Cargo.
-                      uv tool install "sccache>=0.10.0"
+                      if [[ '${{ matrix.target }}' != *-musl ]]; then
+                          uv tool install "sccache>=0.10.0"
+                      fi
                       python3 build_native_viewer.py --release --target ${{ matrix.target }}
                   args:  >-
                       --release
+                      --locked
                       --manifest-path Cargo.toml
                       --no-default-features
                       --features release-abi3-py39
                       --out dist
 
-            - name: Build selected CPython wheels
-              if: runner.os == 'Linux'
+            - name: Build cp312-abi3 wheel
               uses: PyO3/maturin-action@v1
               with:
-                  version: "1.15.0"
+                  maturin-version: "1.15.0"
                   command: build
                   working-directory: python
                   target: ${{ matrix.target }}
                   manylinux: ${{ matrix.manylinux }}
-                  sccache: true
+                  container: ${{ matrix.container || 'auto' }}
+                  sccache: ${{ !endsWith(matrix.target, '-musl') }}
                   args: >-
                       --release
+                      --locked
                       --manifest-path Cargo.toml
                       --no-default-features
-                      --features release-cpython
-                      --interpreter python3.11 python3.12 python3.13
-                      --out dist
-
-            # macOS / Windows: use absolute paths provided by setup-python.
-            - name: Build CPython 3.11 wheel
-              if: runner.os != 'Linux'
-              uses: PyO3/maturin-action@v1
-              with:
-                  version: "1.15.0"
-                  command: build
-                  working-directory: python
-                  target: ${{ matrix.target }}
-                  sccache: true
-                  args: >-
-                      --release
-                      --manifest-path Cargo.toml
-                      --no-default-features
-                      --features release-cpython
-                      --interpreter "${{ steps.py311.outputs.python-path }}"
-                      --out dist
-
-            - name: Build CPython 3.12 wheel
-              if: runner.os != 'Linux'
-              uses: PyO3/maturin-action@v1
-              with:
-                  version: "1.15.0"
-                  command: build
-                  working-directory: python
-                  target: ${{ matrix.target }}
-                  sccache: true
-                  args: >-
-                      --release
-                      --manifest-path Cargo.toml
-                      --no-default-features
-                      --features release-cpython
-                      --interpreter "${{ steps.py312.outputs.python-path }}"
-                      --out dist
-
-            - name: Build CPython 3.13 wheel
-              if: runner.os != 'Linux'
-              uses: PyO3/maturin-action@v1
-              with:
-                  version: "1.15.0"
-                  command: build
-                  working-directory: python
-                  target: ${{ matrix.target }}
-                  sccache: true
-                  args: >-
-                      --release
-                      --manifest-path Cargo.toml
-                      --no-default-features
-                      --features release-cpython
-                      --interpreter "${{ steps.py313.outputs.python-path }}"
+                      --features release-abi3-py312
                       --out dist
 
             - name: Upload wheels
@@ -329,7 +275,7 @@ jobs:
             - name: Build sdist
               uses: PyO3/maturin-action@v1
               with:
-                  version: "1.15.0"
+                  maturin-version: "1.15.0"
                   command: sdist
                   working-directory: python
                   args: --manifest-path Cargo.toml --out dist
@@ -341,7 +287,7 @@ jobs:
                   path: python/dist
 
     publish:
-        name: publish to PyPI, npm and Anaconda.org
+        name: publish to PyPI and npm
         permissions:
             contents: read
             id-token: write
@@ -390,17 +336,3 @@ jobs:
                   set -euo pipefail
                   npm_tag="$(node -p "require('./package.json').publishConfig.tag")"
                   npm publish --access public --tag "$npm_tag"
-
-            - uses: actions/setup-python@v7
-              with:
-                  python-version: "3.12"
-            - run: python -m pip install anaconda-client==1.15.0 conda-package-handling==2.6.0 installer==1.0.1 packaging
-            - name: Package wheels for conda
-              run: python tools/package_wheels.py dist conda-dist
-            - name: Publish to Anaconda.org
-              env:
-                  ANACONDA_API_TOKEN: ${{ secrets.ANACONDA_API_TOKEN }}
-                  CONDA_LABEL: ${{ needs.generate-stubs.outputs.conda_label }}
-              run: |
-                  test -n "$ANACONDA_API_TOKEN" || { echo 'Set the ANACONDA_API_TOKEN repository secret.' >&2; exit 1; }
-                  anaconda upload --user cosmol-studio --label "$CONDA_LABEL" conda-dist/*/*.conda

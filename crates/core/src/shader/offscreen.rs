@@ -107,15 +107,6 @@ impl ImageRenderer {
                 if i32::from(samples) > max {
                     return Err(format!("Requested MSAA {samples} exceeds GL limit {max}"));
                 }
-                if scene.silhouettes.is_some()
-                    || scene
-                        .named_shapes
-                        .values()
-                        .chain(scene.unnamed_shapes.iter())
-                        .any(|shape| shape.silhouette_settings().is_some())
-                {
-                    return Err("MSAA with silhouettes is unsupported; use supersampling".into());
-                }
                 i32::from(samples)
             }
         };
@@ -263,6 +254,13 @@ impl OffscreenGl {
         offscreen_trace("creating scene shader");
         let mut shader =
             Shader::new(gl, scene).ok_or_else(|| "failed to initialize shader".to_owned())?;
+        unsafe {
+            shader.set_sample_mask(
+                self._context
+                    .device
+                    .get_proc_address(&self._context.context, "glSampleMaski"),
+            );
+        }
         offscreen_trace("created scene shader");
         let background = match background {
             ImageBackground::Transparent => ImageBackground::Color([0.; 4]),

@@ -33,6 +33,56 @@ matching version section and release footer.
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-02
+
+### Added
+
+- Add reusable `ImageOptions` and `Antialiasing` settings for Rust and Python
+  image exports, covering dimensions, backgrounds, MSAA and supersampling.
+  `Scene.save_image` and `Scene.to_png` share the same options; Rust gains
+  these scene-level export methods alongside the existing renderer API.
+
+### Changed
+
+- Upgrade COSMolKit to 0.6.5 across Rust, Python, JavaScript and documentation
+  builds, keeping the native and browser transfer formats on the same version.
+- Preserve the concrete Rust molecular style type when calling `colors`, so
+  palette, bond-order and material methods can be chained in any order.
+  Molecular styles and `Representation` now implement `Clone` rather than
+  `Copy`; explicitly clone a style when reusing it after a consuming call.
+- Reduce rendering overhead by sharing identical effective silhouette styles,
+  conservatively skipping depth neighborhoods that cannot produce edges, and
+  ending uniform-style searches once full coverage is established.
+- Reduce geometry copying during surface generation and scene batching, cache
+  shader uniform locations, and stream isolated-renderer scene JSON through
+  buffered output instead of allocating a complete intermediate string.
+- Trim unused dependency features and runtime dependencies.
+- Build `cp39-abi3` and `cp312-abi3` Python wheels for eight platform targets:
+  Windows and macOS on x86-64 and ARM64, plus Linux glibc and musl on both
+  architectures. Restore native Windows ARM64 wheel builds.
+- Add the published 0.6.4 documentation archive to the version switcher.
+
+### Fixed
+
+- Keep native 4x MSAA active when silhouettes are enabled, including local
+  styles and transparent layers. Explicit MSAA image exports also support
+  silhouettes without disabling antialiasing.
+- Keep silhouette widths consistent across zoom levels and high-DPI displays,
+  using logical pixels in interactive viewers and output pixels in static
+  images, with smooth coverage for fractional widths.
+- Store binding defaults on their language projections so Python parameters,
+  including `Scene.set_multishadow`, are checked against their exposed
+  signatures rather than the underlying Rust signature.
+- Ensure Windows release compatibility patches are applied when dependency
+  copies reside inside Git-ignored `target` directories.
+
+### Removed
+
+- Remove Anaconda package deployment and its README badge; Python releases
+  continue through the wheel and source-distribution publishing workflow.
+
+[Full comparison v0.6.4...v0.6.5](https://github.com/cosmol-studio/COSMol-viewer/compare/v0.6.4...v0.6.5)
+
 ## [0.6.4] - 2026-11-27
 
 ### Added

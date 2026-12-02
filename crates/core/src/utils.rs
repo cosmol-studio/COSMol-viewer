@@ -73,6 +73,21 @@ pub enum Shape {
 }
 
 impl Shape {
+    pub(crate) fn append_instances(&self, scale: f32, groups: &mut InstanceGroups) {
+        match self.geometry() {
+            Self::Sphere(sphere) => groups.spheres.push(sphere.to_instance(scale)),
+            Self::Display(display) => display.append_instances(scale, groups),
+            _ => {}
+        }
+    }
+
+    pub(crate) fn render_mesh(&self, scale: f32) -> (std::borrow::Cow<'_, MeshData>, f32) {
+        match self.geometry() {
+            Self::Display(display) => (std::borrow::Cow::Borrowed(&display.mesh), scale),
+            shape => (std::borrow::Cow::Owned(shape.to_mesh(scale)), 1.0),
+        }
+    }
+
     pub fn with_silhouettes(self, settings: Silhouettes) -> Self {
         match self {
             Self::Silhouetted(shape, _) => Self::Silhouetted(shape, settings),
@@ -179,8 +194,7 @@ impl IntoInstanceGroups for Shape {
                 groups.spheres.push(s.to_instance(scale));
             }
             Shape::Display(display) => {
-                let m_groups = display.instances(scale);
-                groups.merge(m_groups);
+                return display.instances(scale);
             }
             Shape::Silhouetted(shape, _) => return shape.to_instance_group(scale),
             _ => {}

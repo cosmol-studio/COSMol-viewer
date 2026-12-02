@@ -35,19 +35,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let palette = MoleculeColors::new([("C", [92, 203, 229].into())])?;
     scene.set_molecule_palette(&palette)?;
     let sticks = Stick::default();
-    scene.set("palette", (&reference, sticks))?;
+    scene.set("palette", (&reference, sticks.clone()))?;
 
     // Top right and bottom left share one scheme. IDs are zero-based CK atom IDs.
     let shared =
         palette.with_atom_colors([(0, [255, 209, 102].into()), (3, [255, 209, 102].into())])?;
-    let highlighted = sticks.colors(&shared);
+    let highlighted = sticks.clone().colors(&shared);
     scene.set("shared-a", (&first, highlighted.clone()))?;
     scene.set("shared-b", (&second, highlighted))?;
 
     // Bottom right uses a different color for the same atom IDs.
     let pink =
         palette.with_atom_colors([(0, [242, 131, 203].into()), (3, [242, 131, 203].into())])?;
-    scene.set("different", (&different, sticks.colors(&pink)))?;
+    scene.set("different", (&different, sticks.clone().colors(&pink)))?;
 
     let custom_png = concat!(env!("CARGO_MANIFEST_DIR"), "/molecule_colors.png");
     ImageRenderer::save_png(&scene, custom_png, 1200, 900)?;
@@ -61,7 +61,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ("shared-b", &second),
         ("different", &different),
     ] {
-        restored.set(name, (molecule, sticks))?;
+        restored.set(name, (molecule, sticks.clone()))?;
     }
     let restored_png = concat!(env!("CARGO_MANIFEST_DIR"), "/molecule_colors_builtin.png");
     ImageRenderer::save_png(&restored, restored_png, 1200, 900)?;

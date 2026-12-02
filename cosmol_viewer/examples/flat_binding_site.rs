@@ -29,8 +29,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let sticks = Stick::default()
         .show_bond_order(false)
         .scale(1.45)
-        .silhouettes(outline, 4.0)
-        .colors(&colors);
+        .colors(&colors)
+        .silhouettes(outline, 4.0);
     scene.set("ligand", (ligand, sticks))?;
     scene.recenter_on(ligand)?;
     scene.set_scale(0.8);

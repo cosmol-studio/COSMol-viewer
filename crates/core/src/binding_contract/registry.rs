@@ -31,26 +31,23 @@ binding_contract! {
             semantic_id: "Viewer.camera_parameter_logging", rust: crate::NativeGuiViewer::camera_parameter_logging,
             signature: fn(viewer: &crate::NativeGuiViewer, enabled: bool),
             rust_cfg: not(target_arch = "wasm32"), receiver: shared, platforms: &[Native],
-            python: Projection::supported("Viewer.camera_parameter_logging", &[Native, Notebook]),
+            python: Projection::supported("Viewer.camera_parameter_logging", &[Native, Notebook]).with_defaults(&[BindingDefault { parameter: "enabled", value: "True" }]),
             javascript: Projection::supported("Viewer.cameraParameterLogging", &[Browser]).with_notebook("Viewer.dispatch", Some("CameraParameterLogging")),
-            defaults: &[BindingDefault { parameter: "enabled", python: "True" }],
         },
         {
             semantic_id: "Viewer.show_fps", rust: crate::NativeGuiViewer::show_fps,
             signature: fn(viewer: &crate::NativeGuiViewer, enabled: bool),
             rust_cfg: not(target_arch = "wasm32"), receiver: shared, platforms: &[Native],
-            python: Projection::supported("Viewer.show_fps", &[Native, Notebook]),
+            python: Projection::supported("Viewer.show_fps", &[Native, Notebook]).with_defaults(&[BindingDefault { parameter: "enabled", value: "True" }]),
             javascript: Projection::supported("Viewer.showFps", &[Browser]).with_notebook("Viewer.dispatch", Some("ShowFps")),
-            defaults: &[BindingDefault { parameter: "enabled", python: "True" }],
             notes: "Renderer repaint-rate overlay, not animation FPS or GPU timing. A one-shot repaint shows zero after one second idle; diagnostic paints are not counted and do not renew the idle timer. Initially hidden.",
         },
         {
             semantic_id: "Viewer.show_camera_parameters", rust: crate::NativeGuiViewer::show_camera_parameters,
             signature: fn(viewer: &crate::NativeGuiViewer, enabled: bool),
             rust_cfg: not(target_arch = "wasm32"), receiver: shared, platforms: &[Native],
-            python: Projection::supported("Viewer.show_camera_parameters", &[Native, Notebook]),
+            python: Projection::supported("Viewer.show_camera_parameters", &[Native, Notebook]).with_defaults(&[BindingDefault { parameter: "enabled", value: "True" }]),
             javascript: Projection::supported("Viewer.showCameraParameters", &[Browser]).with_notebook("Viewer.dispatch", Some("ShowCameraParameters")),
-            defaults: &[BindingDefault { parameter: "enabled", python: "True" }],
             notes: "Live camera parameter overlay, independent of terminal/browser-console logging. Initially hidden.",
         },
         {
@@ -165,30 +162,26 @@ binding_contract! {
         {
             semantic_id: "Scene.set_transparent_background", rust: crate::scene::Scene::set_transparent_background,
             signature: fn(scene: &mut crate::scene::Scene, enabled: bool), receiver: mutable, platforms: &[Native, Browser],
-            python: Projection::supported("Scene.set_transparent_background", &[Native, Notebook]),
+            python: Projection::supported("Scene.set_transparent_background", &[Native, Notebook]).with_defaults(&[BindingDefault { parameter: "enabled", value: "True" }]),
             javascript: Projection::supported("Scene.setTransparentBackground", &[Browser]),
-            defaults: &[BindingDefault { parameter: "enabled", python: "True" }],
         },
         {
             semantic_id: "Scene.set_zoom_disabled", rust: crate::scene::Scene::set_zoom_disabled,
             signature: fn(scene: &mut crate::scene::Scene, disabled: bool), receiver: mutable, platforms: &[Native, Browser],
-            python: Projection::supported("Scene.set_zoom_disabled", &[Native, Notebook]),
+            python: Projection::supported("Scene.set_zoom_disabled", &[Native, Notebook]).with_defaults(&[BindingDefault { parameter: "disabled", value: "True" }]),
             javascript: Projection::supported("Scene.setZoomDisabled", &[Browser]),
-            defaults: &[BindingDefault { parameter: "disabled", python: "True" }],
         },
         {
             semantic_id: "Scene.set_auto_rotate", rust: crate::scene::Scene::set_auto_rotate,
             signature: fn(scene: &mut crate::scene::Scene, enabled: bool, speed: f32), receiver: mutable, platforms: &[Native, Browser],
-            python: Projection::supported("Scene.set_auto_rotate", &[Native, Notebook]),
+            python: Projection::supported("Scene.set_auto_rotate", &[Native, Notebook]).with_defaults(&[BindingDefault { parameter: "enabled", value: "True" }, BindingDefault { parameter: "speed", value: "20.0" }]),
             javascript: Projection::supported("Scene.setAutoRotate", &[Browser]),
-            defaults: &[BindingDefault { parameter: "enabled", python: "True" }, BindingDefault { parameter: "speed", python: "20.0" }],
         },
         {
             semantic_id: "Scene.set_depth_cue", rust: crate::scene::Scene::set_depth_cue,
             signature: fn(scene: &mut crate::scene::Scene, enabled: bool), receiver: mutable, platforms: &[Native, Browser],
-            python: Projection::supported("Scene.set_depth_cue", &[Native, Notebook]),
+            python: Projection::supported("Scene.set_depth_cue", &[Native, Notebook]).with_defaults(&[BindingDefault { parameter: "enabled", value: "True" }]),
             javascript: Projection::supported("Scene.setDepthCue", &[Browser]),
-            defaults: &[BindingDefault { parameter: "enabled", python: "True" }],
         },
         {
             semantic_id: "Scene.set_silhouettes", rust: crate::scene::Scene::set_silhouettes,
@@ -199,9 +192,8 @@ binding_contract! {
         {
             semantic_id: "Scene.set_multishadow", rust: crate::scene::Scene::set_multishadow,
             signature: fn(scene: &mut crate::scene::Scene, settings: Option<crate::scene::Multishadow>) -> Result<(), crate::scene::SceneError>, receiver: mutable, platforms: &[Native, Browser],
-            python: Projection::supported("Scene.set_multishadow", &[Native, Notebook]),
+            python: Projection::supported("Scene.set_multishadow", &[Native, Notebook]).with_defaults(&[BindingDefault { parameter: "enabled", value: "True" }, BindingDefault { parameter: "directions", value: "None" }]),
             javascript: Projection::supported("Scene.setMultishadow", &[Browser]),
-            defaults: &[BindingDefault { parameter: "enabled", python: "True" }, BindingDefault { parameter: "directions", python: "None" }],
         },
         {
             semantic_id: "Scene.set_depth_cue_range", rust: crate::scene::Scene::set_depth_cue_range,
@@ -224,17 +216,15 @@ binding_contract! {
         {
             semantic_id: "Scene.set_camera_view", rust: crate::scene::Scene::set_camera_view,
             signature: fn(scene: &mut crate::scene::Scene, azimuth: f32, elevation: f32, roll: f32, distance: f32, target: [f32; 3], fov: f32), receiver: mutable, platforms: &[Native, Browser],
-            python: Projection::supported("Scene.set_camera_view", &[Native, Notebook]),
-            javascript: Projection::supported("Scene.setCameraView", &[Browser]),
             // PyO3 exposes the array-valued target default as Ellipsis, not a Python literal.
-            defaults: &[BindingDefault { parameter: "azimuth", python: "0.0" }, BindingDefault { parameter: "elevation", python: "0.0" }, BindingDefault { parameter: "roll", python: "0.0" }, BindingDefault { parameter: "distance", python: "35.0" }, BindingDefault { parameter: "fov", python: "15.0" }],
+            python: Projection::supported("Scene.set_camera_view", &[Native, Notebook]).with_defaults(&[BindingDefault { parameter: "azimuth", value: "0.0" }, BindingDefault { parameter: "elevation", value: "0.0" }, BindingDefault { parameter: "roll", value: "0.0" }, BindingDefault { parameter: "distance", value: "35.0" }, BindingDefault { parameter: "fov", value: "15.0" }]),
+            javascript: Projection::supported("Scene.setCameraView", &[Browser]),
         },
         {
             semantic_id: "Scene.rotate_camera", rust: crate::scene::Scene::rotate_camera,
             signature: fn(scene: &mut crate::scene::Scene, azimuth_delta: f32, elevation_delta: f32, roll_delta: f32), receiver: mutable, platforms: &[Native, Browser],
-            python: Projection::supported("Scene.rotate_camera", &[Native, Notebook]),
+            python: Projection::supported("Scene.rotate_camera", &[Native, Notebook]).with_defaults(&[BindingDefault { parameter: "roll_delta", value: "0.0" }]),
             javascript: Projection::supported("Scene.rotateCamera", &[Browser]),
-            defaults: &[BindingDefault { parameter: "roll_delta", python: "0.0" }],
         },
         {
             semantic_id: "Scene.set_camera_distance", rust: crate::scene::Scene::set_camera_distance,
@@ -257,9 +247,8 @@ binding_contract! {
         {
             semantic_id: "Scene.set_lighting", rust: crate::scene::Scene::set_lighting,
             signature: fn(scene: &mut crate::scene::Scene, ambient: f32, diffuse: f32, specular: f32, intensity: f32, color: glam::Vec3), receiver: mutable, platforms: &[Native, Browser],
-            python: Projection::supported("Scene.set_lighting", &[Native, Notebook]),
+            python: Projection::supported("Scene.set_lighting", &[Native, Notebook]).with_defaults(&[BindingDefault { parameter: "ambient", value: "0.55" }, BindingDefault { parameter: "diffuse", value: "0.65" }, BindingDefault { parameter: "specular", value: "1.0" }, BindingDefault { parameter: "intensity", value: "1.0" }, BindingDefault { parameter: "color", value: "None" }]),
             javascript: Projection::supported("Scene.setLighting", &[Browser]),
-            defaults: &[BindingDefault { parameter: "ambient", python: "0.55" }, BindingDefault { parameter: "diffuse", python: "0.65" }, BindingDefault { parameter: "specular", python: "1.0" }, BindingDefault { parameter: "intensity", python: "1.0" }, BindingDefault { parameter: "color", python: "None" }],
         },
         {
             semantic_id: "Scene.set_light_intensity", rust: crate::scene::Scene::set_light_intensity,

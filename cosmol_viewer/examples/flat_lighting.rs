@@ -12,7 +12,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let colors = MoleculeColors::new([("C", [255, 197, 50].into())])?;
 
     let mut scene = Scene::new();
-    scene.set("ligand", (&ligand, BallAndStick::default().colors(&colors)))?;
+    scene.set(
+        "ligand",
+        (
+            &ligand,
+            BallAndStick::default()
+                .colors(&colors)
+                .show_bond_order(false),
+        ),
+    )?;
     scene.recenter_on(&ligand)?;
     scene.set_camera_view(-55.0, 20.0, 0.0, 22.0, [0.0; 3], 22.0);
     scene.set_background_color("#FFFFFF");

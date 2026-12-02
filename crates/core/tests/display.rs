@@ -25,6 +25,58 @@ fn carbon_oxygen() -> ck::Molecule {
 }
 
 #[test]
+fn molecular_colors_preserve_style_type_and_commute_with_other_options() {
+    use cosmol_viewer_core::styles::Representation;
+    let mol = molecule("C=O", vec![[1., 2., 3.], [2.2, 2., 3.]]);
+    let colors = MoleculeColors::new([("C", [0, 255, 255].into())])
+        .unwrap()
+        .with_atom_colors([(1, [0, 255, 0].into())])
+        .unwrap();
+    macro_rules! check {
+        ($style:ident $(, $method:ident($arg:expr))?) => {{
+            let first: $style = $style::default().colors(&colors)
+                .color("#0000FF").opacity(0.6).roughness(0.2).metallic(0.3)
+                .scale(1.4).silhouettes("#141414", 2.)
+                .coordinates(Coordinates::ThreeD { id: 7 }) $(.$method($arg))?;
+            let middle: $style = $style::default()
+                .color("#0000FF").opacity(0.6).colors(&colors)
+                .roughness(0.2).metallic(0.3).scale(1.4).silhouettes("#141414", 2.)
+                .coordinates(Coordinates::ThreeD { id: 7 }) $(.$method($arg))?;
+            let last: $style = $style::default()
+                .color("#0000FF").opacity(0.6).roughness(0.2).metallic(0.3)
+                .scale(1.4).silhouettes("#141414", 2.)
+                .coordinates(Coordinates::ThreeD { id: 7 }) $(.$method($arg))?
+                .colors(&colors);
+            let mut expected = None;
+            for style in [first, middle, last] {
+                // Reusable styles and serialized representations retain their palette.
+                let representation: Representation = style.clone().into();
+                let json = serde_json::to_value(&representation).unwrap();
+                let restored: Representation = serde_json::from_value(json).unwrap();
+                for style in [representation, restored] {
+                    let mut scene = Scene::new();
+                    scene.add((&mol, style)).unwrap();
+                    let groups = scene.get_instances_grouped();
+                    let glyphs = if groups.spheres.is_empty() {
+                        groups.sticks.iter().map(|s| s.color).collect::<Vec<_>>()
+                    } else {
+                        groups.spheres.iter().map(|s| s.color).collect::<Vec<_>>()
+                    };
+                    assert_eq!(glyphs, [[0., 0., 1., 0.6], [0., 1., 0., 0.6]]);
+                    assert!(groups.sticks.is_empty() || groups.sticks.len() == 2);
+                    let actual = serde_json::to_value(&scene).unwrap();
+                    if let Some(expected) = &expected { assert_eq!(&actual, expected); }
+                    else { expected = Some(actual); }
+                }
+            }
+        }};
+    }
+    check!(BallAndStick, show_bond_order(false));
+    check!(Stick, show_bond_order(false));
+    check!(Sphere);
+}
+
+#[test]
 fn reusable_molecular_colors_cover_atom_glyphs_and_bond_halves() {
     let mol = carbon_oxygen();
     let mut scene = Scene::new();
@@ -718,7 +770,7 @@ fn whole_objects_use_the_same_core_projection_as_explicit_selections() {
 fn default_styles_match_explicit_styles_for_objects_and_selections() {
     fn same(
         item: impl cosmol_viewer_core::display::SceneItem,
-        style: impl Into<cosmol_viewer_core::styles::Representation> + Copy,
+        style: impl Into<cosmol_viewer_core::styles::Representation> + Clone,
     ) {
         let mut default = Scene::new();
         let mut explicit = Scene::new();
@@ -798,9 +850,9 @@ fn protein_molecular_styles_partition_complete_bonds_and_preserve_coordinates() 
         Stick::default().into(),
     ] {
         let mut full = Scene::new();
-        full.add((&source, style)).unwrap();
+        full.add((&source, style.clone())).unwrap();
         let mut split = Scene::new();
-        split.add((&highlighted, style)).unwrap();
+        split.add((&highlighted, style.clone())).unwrap();
         split.add((&rest, style)).unwrap();
         let a = full.get_instances_grouped();
         let b = split.get_instances_grouped();

@@ -113,27 +113,27 @@ impl Display {
     }
 
     pub(crate) fn instances(&self, scale: f32) -> InstanceGroups {
-        let mut groups = InstanceGroups {
-            spheres: self.instances.spheres.clone(),
-            sticks: self.instances.sticks.clone(),
-            ..InstanceGroups::default()
-        };
-        fn spheres(spheres: &mut [crate::shapes::SphereInstance], scale: f32) {
-            for sphere in spheres {
+        let mut groups = InstanceGroups::default();
+        self.append_instances(scale, &mut groups);
+        groups
+    }
+
+    pub(crate) fn append_instances(&self, scale: f32, groups: &mut InstanceGroups) {
+        groups
+            .spheres
+            .extend(self.instances.spheres.iter().cloned().map(|mut sphere| {
                 sphere.position = sphere.position.map(|x| x * scale);
                 sphere.radius *= scale;
-            }
-        }
-        fn sticks(sticks: &mut [crate::shapes::StickInstance], scale: f32) {
-            for stick in sticks {
+                sphere
+            }));
+        groups
+            .sticks
+            .extend(self.instances.sticks.iter().cloned().map(|mut stick| {
                 stick.start = stick.start.map(|x| x * scale);
                 stick.end = stick.end.map(|x| x * scale);
                 stick.radius *= scale;
-            }
-        }
-        spheres(&mut groups.spheres, scale);
-        sticks(&mut groups.sticks, scale);
-        groups
+                stick
+            }));
     }
 }
 

@@ -27,7 +27,6 @@ struct Entry {
     platforms: Expr,
     python: Expr,
     javascript: Expr,
-    defaults: Expr,
     notes: LitStr,
 }
 
@@ -83,8 +82,7 @@ impl Parse for Entry {
         let span = content.span();
         let (mut semantic_id, mut rust, mut signature, mut rust_cfg, mut receiver) =
             (None, None, None, None, None);
-        let (mut platforms, mut python, mut javascript, mut defaults, mut notes) =
-            (None, None, None, None, None);
+        let (mut platforms, mut python, mut javascript, mut notes) = (None, None, None, None);
         while !content.is_empty() {
             let key = content.call(Ident::parse_any)?;
             content.parse::<Token![:]>()?;
@@ -97,7 +95,6 @@ impl Parse for Entry {
                 "platforms" => set_once(&mut platforms, content.parse()?, &key)?,
                 "python" => set_once(&mut python, content.parse()?, &key)?,
                 "javascript" => set_once(&mut javascript, content.parse()?, &key)?,
-                "defaults" => set_once(&mut defaults, content.parse()?, &key)?,
                 "notes" => set_once(&mut notes, content.parse()?, &key)?,
                 _ => return Err(syn::Error::new_spanned(key, "unknown binding field")),
             }
@@ -114,7 +111,6 @@ impl Parse for Entry {
             platforms: required(platforms, "platforms", span)?,
             python: required(python, "python", span)?,
             javascript: required(javascript, "javascript", span)?,
-            defaults: defaults.unwrap_or_else(|| syn::parse_quote!(&[])),
             notes: notes.unwrap_or_else(|| LitStr::new("", span)),
         };
         if entry.semantic_id.value().is_empty() {
@@ -168,7 +164,6 @@ pub(crate) fn expand(input: TokenStream) -> syn::Result<TokenStream> {
             platforms,
             python,
             javascript,
-            defaults,
             notes,
         } = entry;
         let receiver_variant = match receiver.to_string().as_str() {
@@ -199,7 +194,6 @@ pub(crate) fn expand(input: TokenStream) -> syn::Result<TokenStream> {
                 rust_platforms: #platforms,
                 python: #python,
                 javascript: #javascript,
-                defaults: #defaults,
                 notes: #notes,
             }
         });

@@ -9,7 +9,7 @@ use std::{collections::HashMap, sync::Arc};
 
 /// Reusable element colors and optional overrides by zero-based CK atom ID.
 /// Unspecified elements use the built-in molecular colors.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct MoleculeColors {
     elements: Option<Arc<HashMap<Element, Vec3>>>,
     atoms: Option<Arc<HashMap<usize, Vec3>>>,
@@ -91,9 +91,16 @@ pub struct DisplayStyle {
 
 impl<S: Into<Representation>> From<S> for DisplayStyle {
     fn from(style: S) -> Self {
+        let mut representation = style.into();
+        let molecule_colors = match &mut representation {
+            Representation::BallAndStick(style) => style.molecule_colors.take(),
+            Representation::Sphere(style) => style.molecule_colors.take(),
+            Representation::Stick(style) => style.molecule_colors.take(),
+            _ => None,
+        };
         Self {
-            representation: style.into(),
-            molecule_colors: None,
+            representation,
+            molecule_colors,
         }
     }
 }
@@ -145,9 +152,11 @@ impl Default for MolecularOptions {
 macro_rules! molecular_style {
     ($name:ident, $doc:literal) => {
         #[doc = $doc]
-        #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+        #[derive(Debug, Clone, Default, Serialize, Deserialize)]
         pub struct $name {
             pub(crate) options: MolecularOptions,
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            pub(crate) molecule_colors: Option<MoleculeColors>,
         }
 
         impl $name {
@@ -155,12 +164,10 @@ macro_rules! molecular_style {
                 self.options.material.color = Some(color.into().into());
                 self
             }
-            /// Apply a reusable color scheme to this display.
-            pub fn colors(self, colors: &MoleculeColors) -> DisplayStyle {
-                DisplayStyle {
-                    representation: self.into(),
-                    molecule_colors: Some(colors.clone()),
-                }
+            /// Set the color scheme while preserving this style's type and other options.
+            pub fn colors(mut self, colors: &MoleculeColors) -> Self {
+                self.molecule_colors = Some(colors.clone());
+                self
             }
             pub fn opacity(mut self, opacity: f32) -> Self {
                 assert!(opacity.is_finite() && (0.0..=1.0).contains(&opacity));
@@ -298,7 +305,7 @@ impl Surface {
 }
 
 /// A display style. Incompatible selection/style combinations fail explicitly.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Representation {
     BallAndStick(BallAndStick),
     Sphere(Sphere),
@@ -359,8 +366,8 @@ impl Representation {
     }
     pub fn set_show_bond_order(&mut self, show: bool) -> Result<(), &'static str> {
         match self {
-            Self::BallAndStick(style) => *style = style.show_bond_order(show),
-            Self::Stick(style) => *style = style.show_bond_order(show),
+            Self::BallAndStick(style) => style.options.collapse_bond_orders = !show,
+            Self::Stick(style) => style.options.collapse_bond_orders = !show,
             _ => return Err("bond order requires a Stick or BallAndStick style"),
         }
         Ok(())
@@ -385,7 +392,7 @@ impl Representation {
         Ok(())
     }
 
-    pub(crate) fn silhouette_settings(self) -> Option<Silhouettes> {
+    pub(crate) fn silhouette_settings(&self) -> Option<Silhouettes> {
         match self {
             Self::BallAndStick(s) => s.options.silhouettes,
             Self::Sphere(s) => s.options.silhouettes,
@@ -403,7 +410,7 @@ impl Representation {
             _ => Err("rainbow residues requires Cartoon"),
         }
     }
-    pub(crate) fn name(self) -> &'static str {
+    pub(crate) fn name(&self) -> &'static str {
         match self {
             Self::BallAndStick(_) => "BallAndStick",
             Self::Sphere(_) => "Sphere",

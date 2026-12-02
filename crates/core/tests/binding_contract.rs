@@ -32,16 +32,14 @@ fn registry_has_unique_ids_and_explicit_projection_availability() {
     for row in BINDING_CONTRACT {
         assert!(ids.insert(row.semantic_id));
         assert!(!row.rust_platforms.is_empty());
-        let mut defaults = std::collections::HashSet::new();
-        for default in row.defaults {
-            assert!(defaults.insert(default.parameter));
-            assert!(
-                row.parameters
-                    .iter()
-                    .any(|parameter| parameter.name == default.parameter)
-            );
-        }
         for projection in [row.python, row.javascript] {
+            let mut defaults = std::collections::HashSet::new();
+            for default in projection.defaults {
+                assert!(projection.name.is_some());
+                assert!(defaults.insert(default.parameter));
+                assert!(!default.parameter.is_empty());
+                assert!(!default.value.is_empty());
+            }
             assert_eq!(projection.name.is_some(), !projection.platforms.is_empty());
             assert_eq!(
                 projection.name.is_none(),
@@ -51,6 +49,33 @@ fn registry_has_unique_ids_and_explicit_projection_availability() {
     }
     let decoded: serde_json::Value = serde_json::from_str(&to_json()).unwrap();
     assert_eq!(decoded.as_array().unwrap().len(), BINDING_CONTRACT.len());
+}
+
+#[test]
+fn multishadow_defaults_belong_to_the_python_projection() {
+    let row = BINDING_CONTRACT
+        .iter()
+        .find(|row| row.semantic_id == "Scene.set_multishadow")
+        .unwrap();
+    assert_eq!(row.parameters.len(), 1);
+    assert_eq!(row.parameters[0].name, "settings");
+    let defaults: Vec<_> = row
+        .python
+        .defaults
+        .iter()
+        .map(|default| (default.parameter, default.value))
+        .collect();
+    assert_eq!(defaults, [("enabled", "True"), ("directions", "None")]);
+    assert!(row.javascript.defaults.is_empty());
+    let rows: serde_json::Value = serde_json::from_str(&to_json()).unwrap();
+    let json = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["semantic_id"] == "Scene.set_multishadow")
+        .unwrap();
+    assert!(json.get("defaults").is_none());
+    assert_eq!(json["python"]["defaults"][0]["parameter"], "enabled");
 }
 
 #[test]

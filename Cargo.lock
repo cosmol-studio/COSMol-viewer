@@ -482,7 +482,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer"
-version = "0.6.5-rc.2"
+version = "0.6.5"
 dependencies = [
  "cosmol_viewer_core",
  "cosmolkit",
@@ -491,7 +491,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer_core"
-version = "0.6.5-rc.2"
+version = "0.6.5"
 dependencies = [
  "bytemuck",
  "compile-time",
@@ -515,7 +515,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer_derive"
-version = "0.6.5-rc.2"
+version = "0.6.5"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -524,7 +524,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer_python"
-version = "0.6.5-rc.2"
+version = "0.6.5"
 dependencies = [
  "base64",
  "cosmol_viewer_core",
@@ -537,7 +537,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer_wasm"
-version = "0.6.5-rc.2"
+version = "0.6.5"
 dependencies = [
  "base64",
  "cosmol_viewer_core",
@@ -575,9 +575,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fcabd59c18c7fd9e4a5e3e3207bc2e6ca09d7fd4045b1f1fa35d0f8ac992627e"
+checksum = "45267140847769d621b1e35c2007541f9dab88498f939de68b1c306a5091f226"
 dependencies = [
  "cosmolkit-alignment",
  "cosmolkit-batch",
@@ -596,9 +596,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-alignment"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "34b06523079b5fda5dfa243cdf1baffa0f66f8bedc0ee3c1ee305e380c8cf359"
+checksum = "0d910897194d1573859c57692d6f187e44a353b9fc86ea098e96b59bc6f9fdfd"
 dependencies = [
  "cosmolkit-core",
  "cosmolkit-macros",
@@ -610,9 +610,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-batch"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "549a1798923dd78147a987c8aabbdc62a0dec75f0738525230795e102767412a"
+checksum = "815ad4f83c01563e89539c3236b183aec465569b5491ce2a4a3b6e98532456f2"
 dependencies = [
  "cosmolkit-io",
  "cosmolkit-macros",
@@ -624,9 +624,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-bio"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "885ab3ae69f6c0f79a19551a246f7e6efc31194050cc6b066868e0e46077ddfd"
+checksum = "144356ea693cfff2abc4e29eb179a5d75faf3a942f646442ed46d1465ddee216"
 dependencies = [
  "compact_str",
  "cosmolkit-macros",
@@ -637,9 +637,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-conformer"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f356c9fee4c274a095fdc194136aea1e4806e0372b1c4cf7180fe54fb9bf16d8"
+checksum = "42f761ad0582d878076fc728a36c72855f3a4fde5082d10a85e91a35422ed0ed"
 dependencies = [
  "cosmolkit-alignment",
  "cosmolkit-core",
@@ -656,9 +656,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-core"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "27afdad503fc912c17410f081590b3f273b9577f917138781251f58ac04c2ba8"
+checksum = "8fbc069e62355aaeb94ad0b9eba547e5b010a44dfa6637e6ed8ec01d2512dcc4"
 dependencies = [
  "cosmolkit-macros",
  "cosmolkit-model",
@@ -670,9 +670,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-cx"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc13f98ead28d789d476c0f5da21d7dc931b371e06a0d95adee3e48d76581d4d"
+checksum = "626b6702d4039e8db4bfd1f2ddef9cc135f2284ecccfdd789c4dd0fc09a9a208"
 dependencies = [
  "cosmolkit-core",
  "cosmolkit-model",
@@ -680,9 +680,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-depict"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d3916fe43030520f323aa1acb1d80fdfa15b244b9a88f0231c4af2055958536c"
+checksum = "94abb05ed2b437ef856be5b9685d7e8748880383453d38cdfa151703e09c152f"
 dependencies = [
  "cosmolkit-core",
  "cosmolkit-macros",
@@ -697,9 +697,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-forcefields"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c6d95acb41bf205136e77307545ec696bd59c0f2eba538df1237af37c0316171"
+checksum = "bb612ae1fd8dda2da2a49ff9da94fce2e8321d0481d4f6f9c023184971a25aac"
 dependencies = [
  "cosmolkit-core",
  "cosmolkit-macros",
@@ -710,9 +710,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-io"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d9cb9e12320ae07a198ed82c28b4a273cc4d2ef5bda08833ff87a1f2bd9206e1"
+checksum = "1fa21e835a31816ae0ef8107530fa9fd6430701716367a10eab65011b98351f1"
 dependencies = [
  "compact_str",
  "cosmolkit-bio",
@@ -730,9 +730,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-macros"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d200fe583b0682ccd2f2fa6e8bbb657b68b9e55c8cf8017576e35dbe14844df3"
+checksum = "8086ecc2791fed4141b84b02e2f3f0bd8020c8edd8c6b0970620328a3c1ef935"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -741,9 +741,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-model"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "69474893921398929f00eb27ea7c8747419a859152f7cac48bf313a3f567c455"
+checksum = "ccd1d8531e1dda1984e9c15d887be3aadca4cdcc8ec523a05246e6654897aa04"
 dependencies = [
  "cosmolkit-types",
  "serde_json",
@@ -752,18 +752,18 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-ringdecomposer"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "04377dfae5ef99fe89ca70e3c325539622c9a8c53d24fc2ead7c6f1bd810b5bb"
+checksum = "bd38b2152d25888aa64fe9f6fbbb3d245d860eee8dbb482bf53be9423477c353"
 dependencies = [
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "cosmolkit-search"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6988203caee1001449456cafe8f8986f02c64db347cda688d700ff8552db0fdf"
+checksum = "f086c0d7099188f7bd04cd46bcd49c5dcd2f713891c28d8b902e7f7cacb1837c"
 dependencies = [
  "cosmolkit-core",
  "cosmolkit-cx",
@@ -777,9 +777,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-smiles"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fd62f85ca6cfae0b864379c05c62db4de308f348c4d7ee6343f9a983a5b60c01"
+checksum = "042f67b3cb5c556bed6bed370b1a52cb3e0199a369b544e65d1c80b9ee0156a3"
 dependencies = [
  "cosmolkit-core",
  "cosmolkit-cx",
@@ -791,9 +791,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-stereo"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6bb21d07c470f94e67e8f2513abdc17bc42b801b6e0f14e6e397afab4fafb78a"
+checksum = "dcb336c2ca7ae646f0c3aa34950cf38ad4e11c81c2517de46fda31eb39e669f6"
 dependencies = [
  "cosmolkit-core",
  "cosmolkit-macros",
@@ -804,9 +804,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-types"
-version = "0.6.4"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "afd10f9b47a223b66b7a56add49643eb24c3b42e40fd8b40751befe4147e24b6"
+checksum = "a97c0367d2faba62a045da89cae0fc59da7bb89b09300d5c57ca5ccaa7f9422b"
 dependencies = [
  "hashify",
  "serde",
@@ -1368,17 +1368,14 @@ dependencies = [
 
 [[package]]
 name = "generator"
-version = "0.8.11"
+version = "0.8.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1be81b31c9ce4caf7f3178eeb90662bb1864d3ad363ec6bdada3201adff19c37"
+checksum = "66831419d9074e766421508dff218bf79d99616bc5e56e34599d3b433714a4a4"
 dependencies = [
- "cc",
- "cfg-if",
  "libc",
  "log",
- "rustversion",
- "windows-link",
- "windows-result",
+ "windows-core",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1388,7 +1385,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1bd49230192a3797a9a4d6abe9b3eed6f7fa4c8a8a4947977c6f80025f92cbd8"
 dependencies = [
  "rustix 1.1.6",
- "windows-link",
+ "windows-link 0.2.1",
 ]
 
 [[package]]
@@ -1626,9 +1623,9 @@ checksum = "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df"
 
 [[package]]
 name = "iceoryx2"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "52eeb56858fe88b5e65fa4ee01e3d8f923b16160e8e6dabc1dbdbf0ae5a175c6"
+checksum = "caeb21ff474c3bcef0ddca7673de06692b02f20299fc92598ec0619382d60ed9"
 dependencies = [
  "flatbuffers",
  "iceoryx2-bb-concurrency",
@@ -1663,9 +1660,9 @@ dependencies = [
 
 [[package]]
 name = "iceoryx2-bb-container"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bccb6c83f372068244c867932088e47ce623958da638261ca7b341da88dea9d9"
+checksum = "c4684d52d996726fe2fd0a8e5bffc754c7153e309c97c1e07c57059d153d4930"
 dependencies = [
  "iceoryx2-bb-concurrency",
  "iceoryx2-bb-derive-macros",
@@ -1677,11 +1674,10 @@ dependencies = [
 
 [[package]]
 name = "iceoryx2-bb-derive-macros"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "88ba7a5cdaa11b6e6099fd1bfa56d670d038bb1145e8695191a132fe299eb91f"
+checksum = "ea91b39d262554835704507fc0bae0f3067d6a5f76a0b804d8249c6213374b97"
 dependencies = [
- "iceoryx2-bb-elementary",
  "iceoryx2-bb-elementary-traits",
  "proc-macro2",
  "quote",
@@ -1709,9 +1705,9 @@ checksum = "855041f1c5a40913cea99f1b8b3e7783cd836f97a1bb1dcc8eaf4e6ce176e524"
 
 [[package]]
 name = "iceoryx2-bb-flatbuffers"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d9cd907ec1dcdb58944b8458607989a9f3b8ec98d717f4b234d0c3bed0fde387"
+checksum = "c6e76b81813bd9f00fae0bf1e6e7612bd22fbae9a8a540dbd7951ad56d55b603"
 dependencies = [
  "flatbuffers",
  "iceoryx2-bb-container",
@@ -1724,9 +1720,9 @@ dependencies = [
 
 [[package]]
 name = "iceoryx2-bb-linux"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6caff54c10fd90bc8845685377e8356ed470a7372856aa9319693169e701ef2f"
+checksum = "eafdaf7422a7dfe8a1f25bc5f91a13e2d2ec6e52beb5bea42b9e624dc234fbf8"
 dependencies = [
  "iceoryx2-bb-concurrency",
  "iceoryx2-bb-container",
@@ -1739,9 +1735,9 @@ dependencies = [
 
 [[package]]
 name = "iceoryx2-bb-lock-free"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "01349c8dd9822eb47474f5ac7311b2eba8306ae74bd3836fd7b25b776d5334ef"
+checksum = "4d326413bedcf19719b58e7c52e89962d11a84fe9fe019408a7dc2ce9b502dc7"
 dependencies = [
  "iceoryx2-bb-concurrency",
  "iceoryx2-bb-derive-macros",
@@ -1764,9 +1760,9 @@ dependencies = [
 
 [[package]]
 name = "iceoryx2-bb-memory"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "386a347317457459b732fbe23f48a1e53d55906f41cf918d91be3cb8cd15b582"
+checksum = "61eef6d87e7d7a310ce3eab0b81101ea2b1c5792ed2b794a713ea02f2e89ecd0"
 dependencies = [
  "iceoryx2-bb-concurrency",
  "iceoryx2-bb-derive-macros",
@@ -1779,9 +1775,9 @@ dependencies = [
 
 [[package]]
 name = "iceoryx2-bb-posix"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "131fcb2599e2f184d6c56b6ff338378c6611a7cc1ebf6fb4249296fed32c5cb8"
+checksum = "a69ba71eabda16227a9c62f17ff8d6a6a10f7f6f772fcdfe6753f2aab13c215a"
 dependencies = [
  "enum-iterator",
  "iceoryx2-bb-concurrency",
@@ -1809,9 +1805,9 @@ dependencies = [
 
 [[package]]
 name = "iceoryx2-bb-system-types"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c1726e1149f2748ebb05039b7b5d71d8ebfd527b91ba1ace4e75ab6f3da22001"
+checksum = "7ea6bc9d2f7dc6e3258d9365c3b35ef43d2cd57ab3c2f2171805aa178e3215c2"
 dependencies = [
  "iceoryx2-bb-container",
  "iceoryx2-bb-derive-macros",
@@ -1825,9 +1821,9 @@ dependencies = [
 
 [[package]]
 name = "iceoryx2-cal"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "62fed30472e8053487d7b6f0b7e50b1b123b89cd0dd4a7f75895907e92d57386"
+checksum = "04d3f397f1ee7046b1ea18abf0ab3486f86de68e7352639c2f18730ed76391fa"
 dependencies = [
  "iceoryx2-bb-concurrency",
  "iceoryx2-bb-container",
@@ -2102,7 +2098,7 @@ dependencies = [
  "simd_cesu8",
  "thiserror 2.0.21",
  "walkdir",
- "windows-link",
+ "windows-link 0.2.1",
 ]
 
 [[package]]
@@ -2239,7 +2235,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d7c4b02199fee7c5d21a5ae7d8cfa79a6ef5bb2fc834d6e9058e89c825efdc55"
 dependencies = [
  "cfg-if",
- "windows-link",
+ "windows-link 0.2.1",
 ]
 
 [[package]]
@@ -2913,7 +2909,7 @@ dependencies = [
  "libc",
  "redox_syscall 0.5.18",
  "smallvec",
- "windows-link",
+ "windows-link 0.2.1",
 ]
 
 [[package]]
@@ -4604,18 +4600,68 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f"
 
 [[package]]
+name = "windows-core"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "803590c6856f51d15fa2e9fabe4f4703122c8737f72ef2741b4ac09d4c2192f5"
+dependencies = [
+ "windows-implement",
+ "windows-interface",
+ "windows-link 0.100.0",
+ "windows-result",
+ "windows-strings",
+]
+
+[[package]]
+name = "windows-implement"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1bc1bc82e5a1b1a4d7255861b07881a0407b552f50a4d8543c0c7276fa96f6e8"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "windows-interface"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b3f7005c3b757b9b82c2f40c0e71094ff1080adddaf3e8b6ce99b545d3c48796"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "windows-link"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
 
 [[package]]
-name = "windows-result"
-version = "0.4.1"
+name = "windows-link"
+version = "0.100.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7781fa89eaf60850ac3d2da7af8e5242a5ea78d1a11c49bf2910bb5a73853eb5"
+checksum = "9b39de7c7fe78858b0144c50c3fc000bab3be17d5e9b85b1053871693c7f7415"
+
+[[package]]
+name = "windows-result"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "44873a1ef61c85d5e2991db91fe656cfcf0731097e00dff1ac860f1cb3b752a0"
 dependencies = [
- "windows-link",
+ "windows-link 0.100.0",
+]
+
+[[package]]
+name = "windows-strings"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6a70b590c684f1d2854f74999896f7c0558f1bdde62f599088599e20ea1d2f60"
+dependencies = [
+ "windows-link 0.100.0",
 ]
 
 [[package]]
@@ -4651,7 +4697,7 @@ version = "0.61.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
 dependencies = [
- "windows-link",
+ "windows-link 0.2.1",
 ]
 
 [[package]]

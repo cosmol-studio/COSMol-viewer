@@ -201,11 +201,11 @@ impl Scene {
             let mut groups = InstanceGroups::default();
 
             for shape in self.named_shapes.values() {
-                groups.merge(shape.to_instance_group(scale));
+                shape.append_instances(scale, &mut groups);
             }
 
             for shape in &self.unnamed_shapes {
-                groups.merge(shape.to_instance_group(scale));
+                shape.append_instances(scale, &mut groups);
             }
 
             return groups;

@@ -9,6 +9,24 @@ import cosmol_viewer as cv
 
 
 class ImageOptionsTests(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("COSMOL_VIEWER_TEST_IMAGE_OPTIONS") == "1", "requires OpenGL; set COSMOL_VIEWER_TEST_IMAGE_OPTIONS=1")
+    def test_msaa_with_global_and_scoped_silhouettes_survives_isolation(self):
+        options = cv.ImageOptions(width=96, height=80, background="transparent",
+                                  antialiasing=cv.Antialiasing.msaa(4))
+        for scoped in (False, True):
+            with self.subTest(scoped=scoped):
+                scene = cv.Scene()
+                sphere = cv.Sphere([0, 0, 0], 1).opacity(0.45)
+                if scoped:
+                    sphere.silhouettes("#FF00FF", 3)
+                else:
+                    scene.set_silhouettes(color="#FF00FF", width=3)
+                scene.add(sphere)
+                with patch.dict(os.environ, {"COSMOL_VIEWER_RENDER_ISOLATED": "0"}):
+                    expected = scene.to_png(options=options)
+                with patch.dict(os.environ, {"COSMOL_VIEWER_RENDER_ISOLATED": "1"}):
+                    self.assertEqual(scene.to_png(options=options), expected)
+
     def test_validation_and_conflicting_arguments(self):
         for samples in (0, 1, 3, 17):
             with self.assertRaises(ValueError):

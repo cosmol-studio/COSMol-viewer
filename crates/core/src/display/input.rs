@@ -256,6 +256,11 @@ impl SourceInput {
                 });
             }
         }
+        let display_style = crate::styles::DisplayStyle::from(style);
+        if !matches!(self, Self::Molecule(_)) && display_style.molecule_colors.is_some() {
+            return Err(DisplayError::MoleculeColorsRequireMolecule);
+        }
+        let style = display_style.representation;
         let mut cartoon = None;
         let (mesh, instances, center) = match (self, kind) {
             (Self::Molecule(m), EntityKind::Atoms) => {
@@ -263,7 +268,7 @@ impl SourceInput {
                     m,
                     &ids.iter().copied().map(ck::AtomId::new).collect::<Vec<_>>(),
                     style,
-                    None,
+                    display_style.molecule_colors.as_ref(),
                 )?;
                 (MeshData::default(), groups, center)
             }
@@ -272,7 +277,7 @@ impl SourceInput {
                     m,
                     &ids.iter().copied().map(ck::BondId::new).collect::<Vec<_>>(),
                     style,
-                    None,
+                    display_style.molecule_colors.as_ref(),
                 )?;
                 (MeshData::default(), groups, center)
             }

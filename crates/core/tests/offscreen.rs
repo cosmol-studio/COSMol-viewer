@@ -46,7 +46,7 @@ fn supersampled_scene_exports_preserve_size_alpha_and_quality() {
     assert_eq!(std::fs::read(&path).unwrap(), png);
     std::fs::remove_file(path).unwrap();
     scene.set_silhouettes(Some(Silhouettes { width: 2., ..Default::default() })).unwrap();
-    assert!(scene.to_png(&plain.clone().antialiasing(Antialiasing::msaa(4).unwrap())).is_err());
+    assert!(scene.to_png(&plain.clone().antialiasing(Antialiasing::msaa(4).unwrap())).is_ok());
     assert!(scene.to_png(&supersampled).is_ok());
 }
 
@@ -59,8 +59,64 @@ fn rejects_zero_dimensions_before_initializing_gl() {
     }
 }
 
+#[test]
+#[ignore = "requires an available OpenGL backend"]
+fn msaa_antialiases_geometry_and_global_or_scoped_silhouettes() {
+    let settings = Silhouettes {
+        color: Color::from([255, 0, 255]).0,
+        width: 3.,
+        ..Default::default()
+    };
+    let plain = ImageOptions::new(128, 96)
+        .background(ImageBackground::Transparent)
+        .antialiasing(Antialiasing::None);
+    let msaa = plain.clone().antialiasing(Antialiasing::msaa(4).unwrap());
+    for (scoped, opacity) in [(false, 1.), (true, 1.), (false, 0.45), (true, 0.45)] {
+        let mut scene = Scene::new();
+        scene.set_camera_view(17., 11., 0., 8., [0.; 3], 38.);
+        scene.set_lighting(1., 0., 0., 1., Color::from([255; 3]).0);
+        let sphere = Sphere::new([0.; 3], 1.).color([255; 3]).opacity(opacity);
+        scene
+            .add(if scoped {
+                sphere.silhouettes([255, 0, 255], 3.)
+            } else {
+                sphere.into()
+            })
+            .unwrap();
+        if !scoped {
+            scene.set_silhouettes(Some(settings)).unwrap();
+        }
+        let single = ImageRenderer::render_options(&scene, &plain).unwrap();
+        let sampled = ImageRenderer::render_options(&scene, &msaa).unwrap();
+        let partial_ink = |image: &image::RgbaImage| {
+            image
+                .pixels()
+                .filter(|p| p[0] > 240 && p[1] < 15 && p[2] > 240 && p[3] > 0 && p[3] < 255)
+                .count()
+        };
+        assert_eq!(partial_ink(&single), 0);
+        assert!(
+            partial_ink(&sampled) > 10,
+            "scoped={scoped}, opacity={opacity}: contour lost MSAA coverage"
+        );
+        assert_ne!(sampled, single);
+        assert_eq!(sampled.get_pixel(0, 0).0, [0; 4]);
+    }
+
+    // A zero-width override still leaves geometry multisampled.
+    let mut scene = Scene::new();
+    scene
+        .add(Sphere::new([0.; 3], 1.).silhouettes([255, 0, 255], 0.))
+        .unwrap();
+    let single = ImageRenderer::render_options(&scene, &plain).unwrap();
+    let sampled = ImageRenderer::render_options(&scene, &msaa).unwrap();
+    assert!(single.pixels().all(|p| p[3] == 0 || p[3] == 255));
+    assert!(sampled.pixels().any(|p| p[3] > 0 && p[3] < 255));
+}
+
 // Requires an OpenGL-capable device/driver. Run explicitly with:
 // cargo test -p cosmol_viewer_core --test offscreen -- --ignored --nocapture
+
 #[test]
 #[ignore = "requires an available OpenGL backend"]
 fn renders_repeatedly_with_background_alpha_and_png_encoding() {
@@ -278,6 +334,95 @@ fn renders_ck_protein_ligand_after_geometry_only_transport() {
     .unwrap();
     assert!(image.pixels().filter(|p| p.0 != [0, 255, 0, 255]).count() > 100);
     assert!(image.pixels().all(|p| p.0[3] == 255));
+}
+
+#[test]
+#[ignore = "requires an available OpenGL backend"]
+fn uniform_silhouette_matches_scoped_ownership_at_fractional_widths() {
+    for antialiasing in [Antialiasing::None, Antialiasing::msaa(4).unwrap()] {
+        let options = ImageOptions::new(129, 97)
+            .background(ImageBackground::Transparent)
+            .antialiasing(antialiasing);
+        for (width, depth_jump, opacity) in [
+            (1.0, 0.00001, 1.0),
+            (1.3, 0.03, 0.45),
+            (4.0, 1.0, 1.0),
+            (4.5, 0.00001, 0.45),
+        ] {
+            let mut scene = Scene::new();
+            scene.set_camera_view(17., 11., 0., 8., [0.; 3], 38.);
+            scene.set_lighting(1., 0., 0., 1., glam::Vec3::ONE);
+            scene
+                .set_silhouettes(Some(Silhouettes {
+                    color: Color::from([255, 0, 255]).0,
+                    width,
+                    depth_jump,
+                }))
+                .unwrap();
+            scene
+                .add(Sphere::new([0.; 3], 1.).color([255; 3]).opacity(opacity))
+                .unwrap();
+            let uniform = ImageRenderer::render_options(&scene, &options).unwrap();
+            // An invisible, contained shape forces scoped ownership without changing
+            // visible geometry, scene bounds, or the sphere's effective style.
+            scene
+                .add(
+                    Sphere::new([0.; 3], 0.1)
+                        .opacity(0.)
+                        .silhouettes([0, 255, 0], 0.),
+                )
+                .unwrap();
+            let scoped = ImageRenderer::render_options(&scene, &options).unwrap();
+            assert!(
+                uniform == scoped,
+                "width={width}, jump={depth_jump}, opacity={opacity}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires an available OpenGL backend"]
+fn mixed_silhouette_depth_thresholds_preserve_each_shapes_edges() {
+    let ink = Color::from([255, 0, 255]).0;
+    let low = Silhouettes {
+        color: ink,
+        width: 3.,
+        depth_jump: 0.00001,
+    };
+    let high = Silhouettes {
+        depth_jump: 1.,
+        ..low
+    };
+    let mut scene = Scene::new();
+    scene.set_camera_view(0., 0., 0., 8., [0.; 3], 38.);
+    scene.set_lighting(1., 0., 0., 1., glam::Vec3::ONE);
+    scene.set_silhouettes(Some(low)).unwrap();
+    scene
+        .add(Sphere::new([-1.4, 0., 0.], 1.).color([255; 3]))
+        .unwrap();
+    let right = Sphere::new([1.4, 0., 0.], 1.).color([255; 3]);
+    scene.set("right", right).unwrap();
+    let options = ImageOptions::new(257, 193).antialiasing(Antialiasing::msaa(4).unwrap());
+    let baseline = ImageRenderer::render_options(&scene, &options).unwrap();
+    scene
+        .set(
+            "right",
+            cosmol_viewer_core::utils::Shape::Sphere(right).with_silhouettes(high),
+        )
+        .unwrap();
+    let mixed = ImageRenderer::render_options(&scene, &options).unwrap();
+    assert!(
+        baseline != mixed,
+        "the higher threshold must suppress some right-hand edges"
+    );
+    assert!(
+        baseline
+            .enumerate_pixels()
+            .filter(|(x, _, _)| *x < 128)
+            .all(|(x, y, pixel)| pixel == mixed.get_pixel(x, y)),
+        "the left sphere must retain its smaller depth threshold"
+    );
 }
 
 #[test]

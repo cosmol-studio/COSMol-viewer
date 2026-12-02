@@ -57,10 +57,11 @@ class BindingSurfaceTests(unittest.TestCase):
                                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
                     self.assertIn(method, methods)
                 self.assertTrue(callable(runtime))
-                for default in row["defaults"]:
+                for default in projection["defaults"]:
                     signature = inspect.signature(runtime)
+                    self.assertIn(default["parameter"], signature.parameters)
                     self.assertEqual(signature.parameters[default["parameter"]].default,
-                                     ast.literal_eval(default["python"]))
+                                     ast.literal_eval(default["value"]))
 
     def test_native_wait_is_explicitly_unavailable_in_browser_and_notebook(self):
         rows = {row["semantic_id"]: row for row in json.loads(cv.binding_contract_json())}

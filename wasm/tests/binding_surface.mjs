@@ -46,6 +46,37 @@ test("reusable molecular colors share the same atom IDs across displays and can 
     }
 });
 
+test("molecular colors commute with the other style builders", () => {
+    const owned = [];
+    const keep = value => { owned.push(value); return value; };
+    try {
+        const colors = keep(binding.MoleculeColors.new({C: new Uint8Array([114, 132, 154])}));
+        const highlight = keep(colors.withAtomColors({1: new Uint8Array([0, 255, 0])}));
+        const base = keep(ckTypes.Molecule.fromSmiles("C=O"));
+        const mol = keep(base.withAdded3dConformer([[0, 0, 1], [2, 0, 3]]));
+        for (const make of [binding.Style.ballAndStick, binding.Style.stick, binding.Style.sphere]) {
+            let expected;
+            for (const position of [0, 1, 2]) {
+                let style = keep(make());
+                if (position === 0) style = keep(style.colors(highlight));
+                style = keep(keep(style.color(new Uint8Array([0, 0, 255]))).opacity(0.6));
+                if (position === 1) style = keep(style.colors(highlight));
+                style = keep(keep(keep(style.roughness(0.2)).metallic(0.3)).scale(1.4));
+                style = keep(style.silhouettes(new Uint8Array([20, 20, 20]), 2));
+                if (make !== binding.Style.sphere) style = keep(style.showBondOrder(false));
+                if (position === 2) style = keep(style.colors(highlight));
+                const scene = keep(binding.Scene.new());
+                scene.add(mol, style);
+                const actual = JSON.parse(scene.toJson());
+                if (expected === undefined) expected = actual;
+                else assert.deepEqual(actual, expected);
+            }
+        }
+    } finally {
+        for (const value of owned.reverse()) value.free();
+    }
+});
+
 test("CK selections project molecules and proteins without viewer chemistry wrappers", async () => {
     const ckPath = join(pkg, "node_modules/@cosmol-studio/cosmolkit");
     const ck = await import(pathToFileURL(join(ckPath, "cosmolkit_wasm.js")));

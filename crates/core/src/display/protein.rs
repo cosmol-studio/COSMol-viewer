@@ -342,7 +342,7 @@ fn surface(
         return Ok((MeshData::default(), Vec3::ZERO));
     }
     let selected: BTreeSet<_> = ids.iter().copied().collect();
-    let chains = protein.chains.clone();
+    let chains = &protein.chains;
     let has_hydrogens = chains
         .iter()
         .flatten()
