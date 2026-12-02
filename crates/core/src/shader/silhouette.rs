@@ -320,10 +320,17 @@ impl SilhouettePass {
         settings: Option<Silhouettes>,
         projection: Mat4,
         scene_depth: f32,
+        pixels_per_point: f32,
     ) {
         let target = self.target.as_ref().unwrap();
         gl.disable(glow::DEPTH_TEST);
-        gl.disable(glow::BLEND);
+        gl.enable(glow::BLEND);
+        gl.blend_func_separate(
+            glow::SRC_ALPHA,
+            glow::ONE_MINUS_SRC_ALPHA,
+            glow::ONE,
+            glow::ONE_MINUS_SRC_ALPHA,
+        );
         self.use_color_only(gl);
         // A texture cannot be sampled while attached to the framebuffer being drawn to.
         gl.framebuffer_texture_2d(
@@ -333,8 +340,10 @@ impl SilhouettePass {
             None,
             0,
         );
-        let program = if let (Some(tags), Some(palette)) = (target.styles, &self.palette) {
-            let program = self.scoped_program.unwrap();
+        let (program, max_width);
+        if let (Some(tags), Some(palette)) = (target.styles, &self.palette) {
+            program = self.scoped_program.unwrap();
+            max_width = palette.max_width;
             gl.framebuffer_texture_2d(
                 glow::FRAMEBUFFER,
                 glow::COLOR_ATTACHMENT1,
@@ -359,29 +368,36 @@ impl SilhouettePass {
                 gl.get_uniform_location(program, "u_scene_depth").as_ref(),
                 scene_depth,
             );
-            gl.uniform_1_f32(
-                gl.get_uniform_location(program, "u_width").as_ref(),
-                palette.max_width,
-            );
-            program
         } else {
-            let program = self.program;
+            program = self.program;
             let settings = settings.unwrap();
+            max_width = settings.width;
             self.bind_screen_pass(gl, program, vao, target.depth, [0, 0], true);
             gl.uniform_3_f32_slice(
                 gl.get_uniform_location(program, "u_color").as_ref(),
                 settings.color.as_ref(),
             );
             gl.uniform_1_f32(
-                gl.get_uniform_location(program, "u_width").as_ref(),
-                settings.width,
-            );
-            gl.uniform_1_f32(
                 gl.get_uniform_location(program, "u_depth_jump").as_ref(),
                 settings.depth_jump * scene_depth,
             );
-            program
-        };
+        }
+        let pixel_width = max_width * pixels_per_point;
+        // Spread the samples farther apart once the radius exceeds the sampling budget.
+        let sample_spacing = (pixel_width / Silhouettes::MAX_WIDTH).max(1.0);
+        gl.uniform_1_f32(
+            gl.get_uniform_location(program, "u_width").as_ref(),
+            (pixel_width / sample_spacing).min(Silhouettes::MAX_WIDTH),
+        );
+        gl.uniform_1_f32(
+            gl.get_uniform_location(program, "u_width_scale").as_ref(),
+            pixels_per_point / sample_spacing,
+        );
+        gl.uniform_1_f32(
+            gl.get_uniform_location(program, "u_sample_spacing")
+                .as_ref(),
+            sample_spacing,
+        );
         gl.uniform_2_f32(
             gl.get_uniform_location(program, "u_projection_depth")
                 .as_ref(),
@@ -389,6 +405,7 @@ impl SilhouettePass {
             projection.w_axis.z,
         );
         gl.draw_arrays(glow::TRIANGLES, 0, 6);
+        gl.disable(glow::BLEND);
         if let Some(tags) = target.styles {
             for unit in [2, 3] {
                 gl.active_texture(glow::TEXTURE0 + unit);

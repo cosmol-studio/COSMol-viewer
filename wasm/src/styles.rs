@@ -183,7 +183,8 @@ impl Style {
             .map_err(error)?;
         Ok(Self { inner })
     }
-    /// Override scene silhouettes. Width is in pixels. Zero disables this shape's edges.
+    /// Override scene silhouettes with a width in logical pixels.
+    /// Zero disables this shape's edges.
     pub fn silhouettes(&self, rgb: Vec<u8>, width: f32) -> Result<Self, JsValue> {
         let rgb: [u8; 3] = rgb
             .try_into()

@@ -342,6 +342,42 @@ fn shape_silhouettes_override_the_scene_default_and_respect_occlusion() {
 
 #[test]
 #[ignore = "requires an available OpenGL backend"]
+fn silhouette_width_is_measured_in_output_pixels() {
+    let mut scene = Scene::new();
+    scene.use_black_background();
+    scene.set_lighting(1.0, 0.0, 0.0, 1.0, glam::Vec3::ONE);
+    let ink = [255, 0, 255];
+    let sphere = Sphere::new([0.0; 3], 1.0).color("#FFFFFF");
+    let width = 4.5;
+    scene.set("sphere", sphere).unwrap();
+    scene
+        .set_silhouettes(Some(Silhouettes {
+            color: Color::from(ink).0,
+            width,
+            depth_jump: 1.0,
+        }))
+        .unwrap();
+
+    let measure = |scene: &Scene, height: u32| {
+        let image = ImageRenderer::render(scene, height, height).unwrap();
+        (height / 2..height)
+            .map(|x| {
+                let [red, green, _, _] = image.get_pixel(x, height / 2).0;
+                f32::from(red.saturating_sub(green)) / 255.0
+            })
+            .sum::<f32>()
+    };
+    for height in [100, 250, 500] {
+        let actual = measure(&scene, height);
+        assert!(
+            (actual - width).abs() < 0.1,
+            "{height}px image: measured a {actual}px outline, expected {width}px"
+        );
+    }
+}
+
+#[test]
+#[ignore = "requires an available OpenGL backend"]
 fn multishadow_darkens_the_contact_between_opaque_shapes() {
     let mut scene = Scene::new();
     scene.use_black_background();

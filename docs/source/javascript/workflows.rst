@@ -147,15 +147,16 @@ Scene insertion snapshots shape values, so later handle disposal is safe.
 
 Use scene silhouettes to draw edges where visible geometry changes depth,
 including Cartoon ribbons, molecular surfaces, and positioned shapes. The
-optional parameters set the line color, width in pixels, and depth jump as a
-fraction of the scene depth.
+optional parameters set the line color, width in logical pixels, and depth jump
+as a fraction of the scene depth. The viewer keeps the logical width fixed
+during camera zoom and adjusts physical pixels to the display scale.
 
 .. code-block:: javascript
 
    scene.setSilhouettes(true, new Uint8Array([80, 80, 80]), 1, 0.03);
    viewer.update(scene);
 
-Set a display's silhouettes through its style. Width is in output pixels.
+Set a display's silhouettes through its style using the same width units.
 An explicit display setting takes precedence over the scene default, and a
 width of zero disables the display's silhouettes.
 

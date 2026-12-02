@@ -72,12 +72,15 @@ class PublishPolicyTests(unittest.TestCase):
         self.assertIn("npm pack --dry-run --json", workflow)
         self.assertIn("fail-fast: false", workflow)
 
-    def test_five_platform_jobs_reuse_stubs_and_renderer(self):
+    def test_six_platform_jobs_reuse_stubs_and_renderer(self):
         workflow = (ROOT / ".github/workflows/publish.yml").read_text(encoding="utf-8")
         wheels = workflow.split("\n    build-wheels:", 1)[1].split("\n    build-sdist:", 1)[0]
         matrix = wheels.split("            matrix:\n", 1)[1].split("\n        steps:", 1)[0]
         self.assertEqual(re.findall(r"- name: (\S+)", matrix),
-                         ["linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-aarch64", "windows-x86_64"])
+                         ["linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-aarch64", "windows-x86_64", "windows-aarch64"])
+        self.assertIn("os: windows-11-arm", matrix)
+        self.assertIn("target: aarch64-pc-windows-msvc", matrix)
+        self.assertEqual(wheels.count("architecture: ${{ (startsWith(matrix.target, 'aarch64-')) && 'arm64' || 'x64' }}"), 3)
         self.assertNotIn("matrix.python", workflow)
         self.assertNotIn("--generate-stubs", workflow)
         self.assertNotIn("sccache: false", wheels)

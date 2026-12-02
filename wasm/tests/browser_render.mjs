@@ -11,6 +11,102 @@ const pkg = process.env.COSMOL_VIEWER_WASM_PKG || join(root, "wasm/pkg");
 const playwright = process.env.PLAYWRIGHT_MODULE || join(root, "target/browser-check/node_modules/playwright/index.mjs");
 const { chromium } = await import(pathToFileURL(playwright));
 
+async function checkSilhouetteWidth(page) {
+    const view = await page.evaluateHandle(async () => {
+        const cv = await import("@cosmol-studio/cosmol-viewer");
+        const canvas = document.createElement("canvas");
+        canvas.id = "silhouette-width-test";
+        canvas.style.cssText = "display:block;width:320px;height:240px";
+        document.body.append(canvas);
+        const scene = cv.Scene.new();
+        const black = new Uint8Array([0, 0, 0]);
+        const ink = new Uint8Array([255, 0, 255]);
+        const white = new Uint8Array([255, 255, 255]);
+        scene.setBackgroundColor(black);
+        scene.setLighting(1, 0, 0, 1, white);
+        const sphere = cv.Sphere.new(new Float32Array([0, 0, 0]), 1);
+        const whiteSphere = sphere.color(white);
+        const localSphere = whiteSphere.silhouettes(ink, 3);
+        const viewer = cv.Viewer.new(canvas.id);
+        const captureRow = async () => {
+            const png = await viewer.takeScreenshot();
+            const bitmap = await createImageBitmap(new Blob([png], { type: "image/png" }));
+            const { width, height } = bitmap;
+            const ctx = new OffscreenCanvas(width, height).getContext("2d");
+            ctx.drawImage(bitmap, 0, 0);
+            bitmap.close();
+            return ctx.getImageData(Math.floor(width / 2), Math.floor(height / 2), Math.ceil(width / 2), 1).data;
+        };
+        return {
+            async measure({ scoped, deltaY = 0 }) {
+                scene.set("sphere", scoped ? localSphere : whiteSphere);
+                scene.setSilhouettes(!scoped, ink, 3, 1);
+                await viewer.render(scene);
+                if (deltaY !== 0) {
+                    await viewer.takeScreenshot();
+                    canvas.dispatchEvent(new WheelEvent("wheel", { deltaY }));
+                    // Let egui finish applying the smoothed scroll event.
+                    await new Promise(resolve => setTimeout(resolve, 450));
+                }
+                const outlined = await captureRow();
+                // Keep the same depth framebuffer and hide the edge against the background.
+                scene.set("sphere", whiteSphere);
+                scene.setSilhouettes(true, black, 3, 1);
+                viewer.update(scene);
+                const bare = await captureRow();
+                let width = 0;
+                let radius = 0;
+                for (let i = 0; i < outlined.length; i += 4) {
+                    if (bare[i] > 0) radius++;
+                    else width += Math.max(0, outlined[i] - outlined[i + 1]) / 255;
+                }
+                return { width, radius, cssHeight: canvas.clientHeight, pixelHeight: canvas.height };
+            },
+            close() {
+                viewer.close();
+                for (const handle of [viewer, scene, localSphere, whiteSphere, sphere]) handle.free();
+            },
+        };
+    });
+    try {
+        const measure = (scoped, deltaY = 0) => view.evaluate((v, input) => v.measure(input), { scoped, deltaY });
+        const checkWidth = ({ width }, expected) =>
+            assert.ok(Math.abs(width - expected) < 0.25, `Expected a ${expected}px outline, measured ${width}px`);
+        for (const scoped of [false, true]) {
+            const initial = await measure(scoped);
+            const smaller = await measure(scoped, -550);
+            const larger = await measure(scoped, 550);
+            assert.ok(smaller.radius < initial.radius && larger.radius > initial.radius, "Wheel did not zoom the structure");
+            for (const result of [initial, smaller, larger]) checkWidth(result, 3);
+        }
+
+        const cdp = await page.context().newCDPSession(page);
+        try {
+            for (const deviceScaleFactor of [1.5, 2, 1]) {
+                await cdp.send("Emulation.setDeviceMetricsOverride", {
+                    ...page.viewportSize(), deviceScaleFactor, mobile: false,
+                });
+                const expectedHeight = 240 * deviceScaleFactor;
+                await page.waitForFunction(
+                    height => document.getElementById("silhouette-width-test").height === height,
+                    expectedHeight, { timeout: 6000 },
+                );
+                for (const scoped of [false, true]) {
+                    const result = await measure(scoped);
+                    assert.equal(result.cssHeight, 240);
+                    assert.equal(result.pixelHeight, expectedHeight);
+                    checkWidth(result, 3 * deviceScaleFactor);
+                }
+            }
+        } finally {
+            await cdp.detach();
+        }
+    } finally {
+        await view.evaluate(v => v.close());
+        await view.dispose();
+    }
+}
+
 test("typed JS scenes render/update/screenshot and animations play in a real browser", { timeout: 60000 }, async () => {
     const ckRoot = join(pkg, "node_modules/@cosmol-studio/cosmolkit");
     const files = new Map([
@@ -51,7 +147,7 @@ test("typed JS scenes render/update/screenshot and animations play in a real bro
             executablePath: process.env.BROWSER_EXECUTABLE,
             args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
         });
-        const page = await browser.newPage();
+        const page = await browser.newPage({ deviceScaleFactor: 1 });
         const errors = [];
         page.on("pageerror", error => errors.push(String(error)));
         page.on("dialog", dialog => { errors.push(dialog.message()); dialog.dismiss(); });
@@ -272,6 +368,8 @@ test("typed JS scenes render/update/screenshot and animations play in a real bro
         assert.equal(result.preservedCanvas, true);
         assert.equal(result.viewerParent, "viewport", "Viewer moved or removed the page canvas");
         assert.equal(result.remainingCanvases, 3, "close must preserve caller-owned canvases");
+        await checkSilhouetteWidth(page);
+        assert.deepEqual(errors, [], "Browser reported errors during zoom or DPI changes");
     } finally {
         if (browser) await browser.close();
         server.closeAllConnections();

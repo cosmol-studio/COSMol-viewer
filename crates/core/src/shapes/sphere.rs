@@ -51,7 +51,7 @@ impl Into<Shape> for Sphere {
 }
 
 impl Sphere {
-    /// Set this shape's silhouette width in pixels.
+    /// Set this shape's silhouette width in logical pixels in the viewer.
     pub fn silhouettes(self, color: impl Into<crate::utils::Color>, width: f32) -> Shape {
         Shape::Sphere(self)
             .with_silhouettes(crate::scene::Silhouettes::for_shape(color, width).unwrap())

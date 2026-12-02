@@ -242,7 +242,8 @@ color : tuple[int, int, int] or str
     }
 
     /// Enable scene-wide depth outlines for visible ribbons, surfaces, and atom and bond shapes.
-    /// Width is in output pixels. The default depth jump is 3% of the scene depth.
+    /// Width is in logical pixels in a viewer or output pixels in an offscreen image.
+    /// The default depth jump is 3% of the scene depth.
     #[pyo3(signature = (enabled=true, *, color=None, width=None, depth_jump=None))]
     pub fn set_silhouettes(
         &mut self,

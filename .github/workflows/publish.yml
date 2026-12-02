@@ -140,6 +140,10 @@ jobs:
                       os: windows-latest
                       target: x86_64-pc-windows-msvc
                       manylinux: auto
+                    - name: windows-aarch64
+                      os: windows-11-arm
+                      target: aarch64-pc-windows-msvc
+                      manylinux: auto
 
         steps:
             - uses: actions/checkout@v4
@@ -163,7 +167,7 @@ jobs:
               with:
                   python-version: "3.11"
                   update-environment: false
-                  architecture: ${{ matrix.name == 'macos-aarch64' && 'arm64' || 'x64' }}
+                  architecture: ${{ (startsWith(matrix.target, 'aarch64-')) && 'arm64' || 'x64' }}
 
             - name: Setup CPython 3.12
               if: runner.os != 'Linux'
@@ -172,7 +176,7 @@ jobs:
               with:
                   python-version: "3.12"
                   update-environment: false
-                  architecture: ${{ matrix.name == 'macos-aarch64' && 'arm64' || 'x64' }}
+                  architecture: ${{ (startsWith(matrix.target, 'aarch64-')) && 'arm64' || 'x64' }}
 
             - name: Setup CPython 3.13
               if: runner.os != 'Linux'
@@ -181,7 +185,7 @@ jobs:
               with:
                   python-version: "3.13"
                   update-environment: false
-                  architecture: ${{ matrix.name == 'macos-aarch64' && 'arm64' || 'x64' }}
+                  architecture: ${{ (startsWith(matrix.target, 'aarch64-')) && 'arm64' || 'x64' }}
 
             - uses: dtolnay/rust-toolchain@stable
               if: runner.os != 'Linux'
@@ -191,7 +195,7 @@ jobs:
             - name: Patch dependencies for Windows release artifacts
               if: runner.os == 'Windows'
               shell: bash
-              run: '"${{ steps.py312.outputs.python-path }}" tools/prepare_release_windows.py'
+              run: '"${{ steps.py312.outputs.python-path }}" tools/prepare_release_windows.py --target ${{ matrix.target }}'
 
             - name: Build native renderer
               if: runner.os != 'Linux'
@@ -201,6 +205,7 @@ jobs:
             - name: Build abi3 wheel
               uses: PyO3/maturin-action@v1
               with:
+                  version: "1.15.0"
                   command: build
                   working-directory: python
                   target: ${{ matrix.target }}
@@ -221,6 +226,7 @@ jobs:
               if: runner.os == 'Linux'
               uses: PyO3/maturin-action@v1
               with:
+                  version: "1.15.0"
                   command: build
                   working-directory: python
                   target: ${{ matrix.target }}
@@ -239,6 +245,7 @@ jobs:
               if: runner.os != 'Linux'
               uses: PyO3/maturin-action@v1
               with:
+                  version: "1.15.0"
                   command: build
                   working-directory: python
                   target: ${{ matrix.target }}
@@ -255,6 +262,7 @@ jobs:
               if: runner.os != 'Linux'
               uses: PyO3/maturin-action@v1
               with:
+                  version: "1.15.0"
                   command: build
                   working-directory: python
                   target: ${{ matrix.target }}
@@ -271,6 +279,7 @@ jobs:
               if: runner.os != 'Linux'
               uses: PyO3/maturin-action@v1
               with:
+                  version: "1.15.0"
                   command: build
                   working-directory: python
                   target: ${{ matrix.target }}
@@ -320,6 +329,7 @@ jobs:
             - name: Build sdist
               uses: PyO3/maturin-action@v1
               with:
+                  version: "1.15.0"
                   command: sdist
                   working-directory: python
                   args: --manifest-path Cargo.toml --out dist

@@ -498,7 +498,7 @@ impl<L: Logger> Canvas<L> {
         let shader = self.shader.clone();
 
         let aspect_ratio = rect.width() / rect.height();
-        let camera_state = self.camera_state.clone();
+        let camera_state = self.camera_state;
 
         let cb = egui_glow::CallbackFn::new(move |info, painter| {
             let viewport = info.viewport_in_pixels();
@@ -512,9 +512,14 @@ impl<L: Logger> Canvas<L> {
                 ],
                 scissor_enabled: true,
             };
-            shader
-                .lock()
-                .paint(painter.gl(), aspect_ratio, &camera_state, true, destination);
+            shader.lock().paint(
+                painter.gl(),
+                aspect_ratio,
+                &camera_state,
+                info.pixels_per_point,
+                true,
+                destination,
+            );
         });
 
         let callback = egui::PaintCallback {
@@ -1550,6 +1555,7 @@ impl Shader {
         gl: &glow::Context,
         aspect_ratio: f32,
         camera_state: &CameraState,
+        pixels_per_point: f32,
         multisample: bool,
         destination: Destination,
     ) {
@@ -1700,6 +1706,7 @@ impl Shader {
                         self.silhouettes,
                         u_projection,
                         depth_span,
+                        pixels_per_point,
                     );
                 }
                 // ChimeraX-style single-layer transparency: first record only
@@ -1761,7 +1768,14 @@ impl Shader {
 
             if let Some(depth_span) = silhouette {
                 let pass = silhouette_pass.unwrap();
-                pass.draw_edges(gl, self.vao_bg, self.silhouettes, u_projection, depth_span);
+                pass.draw_edges(
+                    gl,
+                    self.vao_bg,
+                    self.silhouettes,
+                    u_projection,
+                    depth_span,
+                    pixels_per_point,
+                );
                 pass.finish(gl, self.vao_bg, destination);
             }
 

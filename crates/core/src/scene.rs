@@ -586,10 +586,11 @@ impl Default for DepthCue {
     }
 }
 
-/// Depth-based silhouette edges with a width in output pixels.
+/// Depth-based silhouette edges drawn in screen space.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
 pub struct Silhouettes {
     pub color: Vec3,
+    /// Width in logical pixels in a viewer or output pixels in an offscreen image.
     pub width: f32,
     /// Minimum depth jump as a fraction of the visible scene's depth range.
     pub depth_jump: f32,
@@ -606,6 +607,8 @@ impl Default for Silhouettes {
 }
 
 impl Silhouettes {
+    pub(crate) const MAX_WIDTH: f32 = 16.0;
+
     /// Validate a shape's silhouette override. A width of zero disables its outline.
     pub fn for_shape(color: impl Into<Color>, width: f32) -> Result<Self, SceneError> {
         let settings = Self {
@@ -627,7 +630,7 @@ impl Silhouettes {
     }
 
     pub(crate) fn validate(self) -> Result<(), SceneError> {
-        if !(1.0..=16.0).contains(&self.width) {
+        if !(1.0..=Self::MAX_WIDTH).contains(&self.width) {
             return Err(SceneError::InvalidSilhouetteWidth);
         }
         if !(self.depth_jump > 0.0 && self.depth_jump <= 1.0) {

@@ -259,7 +259,8 @@ impl Scene {
             .map_err(|error| js_sys::RangeError::new(&error.to_string()).into())
     }
 
-    /// Enable scene-wide depth outlines. The default line is black and one pixel wide.
+    /// Enable scene-wide depth outlines. The default line is black and one logical
+    /// pixel wide. The viewer accounts for display scale.
     #[wasm_bindgen(js_name = setSilhouettes)]
     pub fn set_silhouettes(
         &self,

@@ -51,8 +51,8 @@ Materials and Silhouettes
 -------------------------
 
 Scientific styles support ``color()``, ``opacity()``, ``roughness()``, and
-``metallic()``. Set silhouettes on an individual display with a width in
-output pixels.
+``metallic()``. Set silhouettes on an individual display with a width in logical
+pixels in the viewer or output pixels in an offscreen image.
 
 .. code-block:: python
 

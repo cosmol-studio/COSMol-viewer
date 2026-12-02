@@ -10,7 +10,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     scene.set(
         "mol",
-        (&mol, BallAndStick::default().silhouettes("#050505", 4.0)),
+        (&mol, BallAndStick::default().silhouettes("#050505", 2.0)),
     )?;
     scene.recenter_on(&mol)?;
     scene.set_auto_rotate(true, 20.0);

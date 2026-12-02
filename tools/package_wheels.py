@@ -22,6 +22,7 @@ RUNTIMES = {
     "osx-64": ["__osx >=10.12"],
     "osx-arm64": ["__osx >=11.0"],
     "win-64": ["vc14_runtime", "ucrt"],
+    "win-arm64": ["vc14_runtime", "ucrt"],
 }
 
 
@@ -38,6 +39,8 @@ def subdirs(platform):
             return ["osx-64"]
         if platform.endswith("arm64"):
             return ["osx-arm64"]
+    if platform == "win_arm64":
+        return ["win-arm64"]
     if platform == "win_amd64":
         return ["win-64"]
     raise ValueError(f"Unsupported wheel platform: {platform}")
@@ -47,15 +50,15 @@ def package(wheel, subdir, minor, output):
     python = f"3.{minor}"
     with TemporaryDirectory(prefix="cosmol-viewer-conda-") as folder:
         root = Path(folder)
-        site = "Lib/site-packages" if subdir == "win-64" else f"lib/python{python}/site-packages"
+        site = "Lib/site-packages" if subdir.startswith("win-") else f"lib/python{python}/site-packages"
         destination = SchemeDictionaryDestination(
             scheme_dict={
                 "purelib": str(root / site), "platlib": str(root / site),
-                "scripts": str(root / ("Scripts" if subdir == "win-64" else "bin")),
+                "scripts": str(root / ("Scripts" if subdir.startswith("win-") else "bin")),
                 "headers": str(root / "include"), "data": str(root),
             },
-            interpreter="python.exe" if subdir == "win-64" else "/usr/bin/env python",
-            script_kind="win-amd64" if subdir == "win-64" else "posix",
+            interpreter="python.exe" if subdir.startswith("win-") else "/usr/bin/env python",
+            script_kind=("win-arm64" if subdir == "win-arm64" else "win-amd64") if subdir.startswith("win-") else "posix",
         )
         with WheelFile.open(wheel) as source:
             metadata = BytesParser().parsebytes(source.read_dist_info("METADATA").encode())

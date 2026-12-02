@@ -1,5 +1,6 @@
 """Apply Windows release patches without changing Cargo's cache."""
 
+import argparse
 import json
 from pathlib import Path
 import shutil
@@ -12,13 +13,13 @@ PATCHES = (
 )
 
 
-def prepare(root):
+def prepare(root, target="x86_64-pc-windows-msvc"):
     config = root / ".cargo/config.toml"
     if config.exists() or (root / ".cargo/config").exists():
         raise RuntimeError("Refusing to overwrite an existing workspace Cargo configuration")
     metadata = json.loads(subprocess.check_output(
         ["cargo", "metadata", "--format-version", "1", "--locked",
-         "--filter-platform", "x86_64-pc-windows-msvc"],
+         "--filter-platform", target],
         cwd=root, text=True, encoding="utf-8",
     ))
     replacements = ["[patch.crates-io]"]
@@ -45,4 +46,7 @@ def prepare(root):
 
 
 if __name__ == "__main__":
-    prepare(Path(__file__).resolve().parents[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target", default="x86_64-pc-windows-msvc",
+                        choices=["x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"])
+    prepare(Path(__file__).resolve().parents[1], parser.parse_args().target)

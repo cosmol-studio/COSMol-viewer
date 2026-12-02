@@ -3,7 +3,7 @@ macro_rules! impl_stylable {
     ($wrapper:ident) => {
         #[pyo3::pymethods]
         impl $wrapper {
-            /// Override scene silhouettes with a width in output pixels.
+            /// Override scene silhouettes with a width in logical pixels in the viewer.
             pub fn silhouettes(
                 mut slf: pyo3::PyRefMut<'_, Self>,
                 color: $crate::input::ColorInput,

@@ -183,7 +183,7 @@ macro_rules! molecular_style {
                 self.options.radius_scale = scale;
                 self
             }
-            /// Override scene silhouettes for this display. Width is in pixels.
+            /// Override scene silhouettes with a width in logical pixels in the viewer.
             pub fn silhouettes(mut self, color: impl Into<Color>, width: f32) -> Self {
                 self.options.silhouettes = Some(Silhouettes::for_shape(color, width).unwrap());
                 self
@@ -247,7 +247,7 @@ impl Default for Cartoon {
 }
 
 impl Cartoon {
-    /// Override scene silhouettes for this display. Width is in pixels.
+    /// Override scene silhouettes with a width in logical pixels in the viewer.
     pub fn silhouettes(mut self, color: impl Into<Color>, width: f32) -> Self {
         self.silhouettes = Some(Silhouettes::for_shape(color, width).unwrap());
         self
@@ -290,7 +290,7 @@ impl Default for Surface {
 crate::impl_stylable_methods!(Surface, material);
 
 impl Surface {
-    /// Override scene silhouettes for this display. Width is in pixels.
+    /// Override scene silhouettes with a width in logical pixels in the viewer.
     pub fn silhouettes(mut self, color: impl Into<Color>, width: f32) -> Self {
         self.silhouettes = Some(Silhouettes::for_shape(color, width).unwrap());
         self

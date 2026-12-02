@@ -97,7 +97,8 @@ macro_rules! style {
                     .map_err(error)?;
                 Ok(slf)
             }
-            /// Override scene silhouettes. Width is in pixels. Zero disables this shape's edges.
+            /// Override scene silhouettes. Width is in logical pixels in the viewer
+            /// or output pixels in an offscreen image. Zero disables this shape's edges.
             pub fn silhouettes(
                 mut slf: PyRefMut<'_, Self>,
                 color: ColorInput,

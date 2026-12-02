@@ -53,9 +53,10 @@ Scene Silhouettes
 -----------------
 
 Enable depth-based silhouettes around all visible geometry, including overlapping
-ribbons, molecular surfaces, atoms, bonds and positioned shapes. Line width is
-in output pixels (1 to 16). The depth jump is a fraction of the scene's depth
-range.
+ribbons, molecular surfaces, atoms, bonds and positioned shapes. Set the line
+width from 1 to 16. The viewer keeps that width in logical pixels as the camera
+zooms or the display scale changes. Offscreen images use output pixels. The
+depth jump is a fraction of the scene's depth range.
 
 .. code-block:: python
 

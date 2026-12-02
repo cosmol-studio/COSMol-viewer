@@ -268,6 +268,7 @@ impl OffscreenGl {
                 gl,
                 aspect_ratio,
                 &camera_state,
+                1.0,
                 true,
                 Destination {
                     framebuffer: Some(msaa_framebuffer),
@@ -442,6 +443,7 @@ unsafe fn render_single_sample(
         gl,
         aspect_ratio,
         camera_state,
+        1.0,
         false,
         Destination {
             framebuffer: Some(framebuffer),

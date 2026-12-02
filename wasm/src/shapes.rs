@@ -64,7 +64,7 @@ impl Sphere {
             ..*self
         })
     }
-    /// Override scene silhouettes with a width in output pixels.
+    /// Override scene silhouettes with a width in logical pixels.
     pub fn silhouettes(&self, rgb: Vec<u8>, width: f32) -> Result<Self, String> {
         let settings = Silhouettes::for_shape(crate::scene::rgb(rgb)?, width)
             .map_err(|error| error.to_string())?;
@@ -106,7 +106,7 @@ impl Stick {
             ..*self
         })
     }
-    /// Override scene silhouettes with a width in output pixels.
+    /// Override scene silhouettes with a width in logical pixels.
     pub fn silhouettes(&self, rgb: Vec<u8>, width: f32) -> Result<Self, String> {
         let settings = Silhouettes::for_shape(crate::scene::rgb(rgb)?, width)
             .map_err(|error| error.to_string())?;
