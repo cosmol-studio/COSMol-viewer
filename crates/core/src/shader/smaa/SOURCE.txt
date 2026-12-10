@@ -1,0 +1,12 @@
+SMAA 1x reference implementation and lookup tables
+https://github.com/iryoku/smaa
+Revision: 71c806a838bdd7d517df19192a20f0c61b3ca29d
+The reference source comments were transcoded from Latin-1 to UTF-8.
+Line endings were normalized to LF and trailing whitespace was removed.
+SMAA.hlsl is used through its GLSL 3 compatibility path.
+area.bin and search.bin contain the unmodified lookup-table bytes from
+Textures/AreaTex.h and Textures/SearchTex.h at that revision.
+See LICENSE.txt for the MIT license.
+The edge-detection wrapper extends the reference RGB contrast test to RGBA
+so premultiplied transparent outlines are detected. Weight calculation and
+neighborhood blending use the reference implementation unchanged.

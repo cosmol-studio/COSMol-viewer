@@ -17,6 +17,10 @@ test("Serde rejects integer coercion before the native call", () => {
 
 test("new structured types share actual input/output declarations and conversions", async () => {
     const value = { count: 3, enabled: true, label: "sample", weights: [1, 65535] };
+    assert.equal(Probe.optionalSettings(), 0);
+    assert.equal(Probe.optionalSettings(null), 0);
+    assert.equal(Probe.optionalSettings(value), 3);
+    assert.throws(() => Probe.optionalSettings({ ...value, count: "3" }), TypeError);
     assert.deepEqual(Probe.roundTrip(value), value);
     assert.deepEqual(await Probe.asyncRoundTrip(value), value);
     for (const invalid of [

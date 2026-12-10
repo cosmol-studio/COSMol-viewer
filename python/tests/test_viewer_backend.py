@@ -44,7 +44,7 @@ def verify_backend(mode):
     if mode == "colab":
         sys.modules["google.colab"] = types.ModuleType("google.colab")
 
-    from cosmol_viewer import Animation, Cartoon, Scene, Viewer, select
+    from cosmol_viewer import Animation, Cartoon, RenderOptions, Scene, Viewer, select
     from cosmolkit import Protein
 
     assert callable(Viewer.keep_alive)
@@ -130,6 +130,7 @@ END
     with contextlib.redirect_stdout(output):
         playing.update(scene)
     assert "Note: When running in Jupyter or Colab" not in output.getvalue()
+    viewer.set_render_options(RenderOptions(render_scale=2, post_antialiasing="smaa"))
 
     # Feed actual Python-generated commands into the compiled WASM receiver.
     payloads = [
@@ -137,7 +138,7 @@ END
         for item in displays
         if (match := re.search(r"await app\.dispatch\((.+)\);", item.data))
     ]
-    assert len(payloads) == 9
+    assert len(payloads) == 10
     assert all(payload.startswith(("CMV3:R:", "CMV3:G:")) for payload in payloads)
     assert payloads[2].startswith("CMV3:R:")
     assert payloads[3].startswith("CMV3:R:")

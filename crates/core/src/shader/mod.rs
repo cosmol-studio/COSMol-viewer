@@ -1,5 +1,6 @@
 mod canvas;
 mod multishadow;
+mod postprocess;
 #[cfg(not(target_arch = "wasm32"))]
 mod offscreen;
 mod silhouette;

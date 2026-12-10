@@ -40,6 +40,14 @@ const animation: Animation = Animation.new(0.1, -1n, true);
 animation.addFrame(scene);
 animation.setStaticScene(scene);
 const handle: Viewer = Viewer.new("canvas-id");
+const quality: cv.RenderOptions = { renderScale: 2, postAntialiasing: "smaa" };
+Viewer.new("canvas-id", quality);
+handle.setRenderOptions(quality);
+handle.setRenderOptions({});
+// @ts-expect-error Render scales are numeric.
+handle.setRenderOptions({ renderScale: "2" });
+// @ts-expect-error Postprocessing is a fixed choice.
+Viewer.new("canvas-id", { postAntialiasing: "fxaa" });
 const rendered: Promise<void> = handle.render(scene);
 const playing: Promise<void> = handle.play(animation);
 // @ts-expect-error Construction needs a canvas ID.

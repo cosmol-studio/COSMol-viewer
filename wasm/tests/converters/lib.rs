@@ -41,6 +41,10 @@ impl Probe {
         value
     }
 
+    pub fn optional_settings(value: Option<Settings>) -> u8 {
+        value.map_or(0, |settings| settings.count)
+    }
+
     pub async fn async_round_trip(value: Settings) -> Settings {
         Self::round_trip(value)
     }

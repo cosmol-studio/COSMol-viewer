@@ -51,6 +51,14 @@ binding_contract! {
             notes: "Live camera parameter overlay, independent of terminal/browser-console logging. Initially hidden.",
         },
         {
+            semantic_id: "Viewer.set_render_options", rust: crate::NativeGuiViewer::set_render_options,
+            signature: fn(viewer: &crate::NativeGuiViewer, options: crate::RenderOptions) -> Result<(), String>,
+            rust_cfg: not(target_arch = "wasm32"), receiver: shared, platforms: &[Native],
+            python: Projection::supported("Viewer.set_render_options", &[Native, Notebook]),
+            javascript: Projection::supported("Viewer.setRenderOptions", &[Browser]).with_notebook("Viewer.dispatch", Some("SetRenderOptions")),
+            notes: "Viewer-level quality survives scene/animation updates. Default scale 1 and no post AA preserve the existing path. Scale multiplies DPR; screenshots keep canvas dimensions.",
+        },
+        {
             semantic_id: "Viewer.is_open", rust: crate::NativeGuiViewer::is_open,
             signature: fn(viewer: &crate::NativeGuiViewer) -> bool,
             rust_cfg: not(target_arch = "wasm32"), receiver: shared, platforms: &[Native],

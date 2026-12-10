@@ -14,7 +14,7 @@ impl Viewer {
     pub async fn open_notebook(canvas_id: String, payload: String) -> Result<Self, String> {
         let scene: cosmol_viewer_core::scene::Scene =
             decode_notebook_payload::<_, SceneV2>(&payload).map_err(|error| error.to_string())?;
-        let viewer = Self::new(canvas_id)?;
+        let viewer = Self::new(canvas_id, None)?;
         viewer.render(&Scene::from(scene)).await?;
         Ok(viewer)
     }
@@ -23,7 +23,7 @@ impl Viewer {
         let animation: cosmol_viewer_core::scene::Animation =
             decode_notebook_payload::<_, AnimationV2>(&payload)
                 .map_err(|error| error.to_string())?;
-        let viewer = Self::new(canvas_id)?;
+        let viewer = Self::new(canvas_id, None)?;
         viewer.play(&Animation::from(animation)).await?;
         Ok(viewer)
     }
@@ -38,6 +38,7 @@ impl Viewer {
             }
             ViewerCommand::ShowFps { enabled } => self.show_fps(enabled),
             ViewerCommand::ShowCameraParameters { enabled } => self.show_camera_parameters(enabled),
+            ViewerCommand::SetRenderOptions { options } => self.set_render_options(options),
         }
     }
 }

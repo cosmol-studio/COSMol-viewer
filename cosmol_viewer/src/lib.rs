@@ -15,4 +15,4 @@ pub use cosmol_viewer_core::{display, styles};
 pub use selection::{Selectable, select};
 
 /// Building blocks for embedding the viewer in a Rust application or browser canvas.
-pub use cosmol_viewer_core::{App, Request, eframe, transport};
+pub use cosmol_viewer_core::{App, PostAntialiasing, RenderOptions, Request, eframe, transport};

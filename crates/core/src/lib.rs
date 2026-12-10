@@ -17,6 +17,8 @@ use thiserror::Error;
 pub mod binding_contract;
 pub mod display;
 pub mod parser;
+mod render_options;
+pub use render_options::{PostAntialiasing, RenderOptions};
 pub mod selection;
 pub mod styles;
 pub mod transport;
@@ -83,6 +85,10 @@ pub enum Request<SceneData = Scene> {
     ShowCameraParameters {
         request_id: u64,
         enabled: bool,
+    },
+    SetRenderOptions {
+        request_id: u64,
+        options: RenderOptions,
     },
     #[cfg(not(target_arch = "wasm32"))]
     Close,
@@ -159,7 +165,9 @@ pub fn run_render_child(name: &str) -> eframe::Result<()> {
         Request::UpdateScene { .. } => panic!("expected initialization request"),
         Request::TakeScreenshot { .. } => panic!("expected initialization request"),
         Request::CameraParameterLogging { .. } => panic!("expected initialization request"),
-        Request::ShowFps { .. } | Request::ShowCameraParameters { .. } => {
+        Request::ShowFps { .. }
+        | Request::ShowCameraParameters { .. }
+        | Request::SetRenderOptions { .. } => {
             panic!("expected initialization request")
         }
     };
@@ -200,6 +208,12 @@ pub struct App<L: Logger> {
 }
 
 impl<L: Logger> App<L> {
+    /// Configure interactive quality independently of scene and animation updates.
+    pub fn set_render_options(&mut self, options: RenderOptions) -> Result<(), String> {
+        self.canvas.set_render_options(options)?;
+        self.ctx.request_repaint();
+        Ok(())
+    }
     pub fn new(cc: &eframe::CreationContext<'_>, scene: &Scene, logger: L) -> Self {
         logger.log("Creating new viewer app...");
         let gl = cc.gl.clone();
@@ -301,6 +315,17 @@ impl<L: Logger> eframe::App for App<L> {
                     Request::TakeScreenshot { request_id } => {
                         self.screenshot_requested = Some(request_id);
                         self.screenshot_in_flight = true;
+                    }
+                    Request::SetRenderOptions {
+                        request_id,
+                        options,
+                    } => {
+                        self.canvas
+                            .set_render_options(options)
+                            .expect("validated render options");
+                        transport
+                            .send_feedback(Feedback::Applied { request_id })
+                            .unwrap();
                     }
                     Request::CameraParameterLogging {
                         request_id,
@@ -774,6 +799,16 @@ impl NativeGuiViewer {
             request_id,
             enabled,
         });
+    }
+
+    /// Configure the live renderer without replacing scene or animation state.
+    pub fn set_render_options(&self, options: RenderOptions) -> Result<(), String> {
+        options.validate()?;
+        self.apply_request(|request_id| Request::SetRenderOptions {
+            request_id,
+            options,
+        });
+        Ok(())
     }
 
     /// Show or hide a smoothed renderer repaint-rate overlay (not animation FPS).

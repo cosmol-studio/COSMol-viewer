@@ -1,6 +1,8 @@
 mod animation;
 #[cfg(all(feature = "wasm", target_arch = "wasm32"))]
 mod input;
+#[cfg(all(feature = "wasm", target_arch = "wasm32"))]
+mod render_options;
 #[cfg(feature = "js_bridge")]
 pub mod js_bridge;
 #[cfg(feature = "wasm")]

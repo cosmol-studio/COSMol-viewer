@@ -503,6 +503,26 @@ enabled : bool, optional
             }
         }
     }
+
+    /// Set interactive resolution scaling and optional SMAA without replacing the scene.
+    /// Applies to native windows and notebook viewers; screenshots keep their canvas size.
+    pub fn set_render_options(
+        &self,
+        options: &crate::render_options::RenderOptions,
+        py: Python,
+    ) -> PyResult<()> {
+        match &self.backend {
+            ViewerBackend::PlainScript(viewer) | ViewerBackend::IPythonTerminal(viewer) => viewer
+                .set_render_options(options.inner)
+                .map_err(PyValueError::new_err),
+            ViewerBackend::Colab(state) | ViewerBackend::Jupyter(state) => {
+                state.viewer.set_render_options(py, options.inner)
+            }
+            ViewerBackend::Closed => {
+                Err(PyRuntimeError::new_err("Viewer has already been finalized"))
+            }
+        }
+    }
 }
 
 fn print_to_notebook(msg: &CStr, py: Python) {

@@ -166,6 +166,40 @@ width of zero disables the display's silhouettes.
    const ligandStyle = sticks.silhouettes(new Uint8Array([20, 20, 20]), 2);
    scene.set("ligand", ligand, ligandStyle);
 
+Interactive quality
+-------------------
+
+The optional startup settings control scene quality independently of its content:
+
+.. code-block:: javascript
+
+   const viewer = cv.Viewer.new("molecule-viewer", {
+       renderScale: 2,
+       postAntialiasing: "smaa",
+   });
+   await viewer.render(scene);
+
+   // Each call replaces the settings; omitted fields use their defaults.
+   viewer.setRenderOptions({ postAntialiasing: "smaa" });
+   viewer.setRenderOptions({}); // Restore the original rendering path.
+
+``renderScale`` defaults to 1 and accepts numbers from 1 to 4, including fractional
+values such as 1.5. It multiplies both physical dimensions after display scaling
+(DPR), renders scene color, depth and silhouettes at that resolution, then
+downsamples on the GPU. Logical silhouette widths and screenshot dimensions stay
+the same. Doubling the scale uses four times as many scene pixels.
+
+``postAntialiasing`` defaults to ``"none"``. ``"smaa"`` enables SMAA 1x with the
+High preset at the final canvas resolution, smoothing geometry and silhouette
+edges together. It works independently of supersampling and preserves the
+existing hardware MSAA configuration. Both controls affect the scene; interface
+overlays remain at their normal resolution.
+
+Settings survive scene updates and animation playback. The original one-argument
+``Viewer.new(canvasId)`` keeps its previous defaults and incurs no additional
+postprocessing passes. Internal targets are limited by the GPU's texture and
+renderbuffer limits and a 32-megapixel budget; large canvases need lower scales.
+
 Multishadow
 -----------
 

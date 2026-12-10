@@ -38,6 +38,7 @@ pub struct Viewer {
     initialized: Rc<Cell<bool>>,
     starting: Rc<Cell<bool>>,
     closed: Rc<Cell<bool>>,
+    render_options: Rc<Cell<cosmol_viewer_core::RenderOptions>>,
 }
 
 #[cfg(all(feature = "wasm", target_arch = "wasm32"))]
@@ -50,7 +51,12 @@ impl crate::input::NativeOutput for Viewer {}
 impl Viewer {
     /// Bind a viewer to an existing canvas ID without starting rendering.
     /// The caller owns canvas placement and dimensions.
-    pub fn new(canvas_id: String) -> Result<Self, String> {
+    pub fn new(
+        canvas_id: String,
+        options: Option<cosmol_viewer_core::RenderOptions>,
+    ) -> Result<Self, String> {
+        let options = options.unwrap_or_default();
+        options.validate()?;
         #[cfg(target_arch = "wasm32")]
         {
             let canvas = canvas(&canvas_id)?;
@@ -65,6 +71,7 @@ impl Viewer {
                 initialized: Rc::new(Cell::new(false)),
                 starting: Rc::new(Cell::new(false)),
                 closed: Rc::new(Cell::new(false)),
+                render_options: Rc::new(Cell::new(options)),
             })
         }
         #[cfg(not(target_arch = "wasm32"))]
@@ -119,6 +126,26 @@ impl Viewer {
             request_id: self.next_request_id(),
             enabled,
         })
+    }
+
+    /// Set scene-only rendering quality without replacing the scene or animation.
+    /// May also be called before the first render/play operation.
+    pub fn set_render_options(
+        &self,
+        options: cosmol_viewer_core::RenderOptions,
+    ) -> Result<(), String> {
+        if self.closed.get() {
+            return Err("Viewer is closed".into());
+        }
+        options.validate()?;
+        if self.initialized.get() || self.starting.get() {
+            self.send_request(Request::SetRenderOptions {
+                request_id: self.next_request_id(),
+                options,
+            })?;
+        }
+        self.render_options.set(options);
+        Ok(())
     }
 
     /// Show renderer FPS. One diagnostic repaint shows zero after one second idle,
@@ -254,6 +281,7 @@ impl Viewer {
             .borrow_mut()
             .take()
             .ok_or("Viewer renderer already started")?;
+        let render_options = self.render_options.clone();
         let result = self
             .runner
             .start(
@@ -264,9 +292,11 @@ impl Viewer {
                         .try_request()
                         .unwrap()
                         .expect("Missing initialization request");
-                    Ok(Box::new(App::from_request(
-                        cc, request, WasmLogger, transport,
-                    )))
+                    let mut app = App::from_request(cc, request, WasmLogger, transport);
+                    app.set_render_options(render_options.get()).map_err(
+                        |error| -> Box<dyn std::error::Error + Send + Sync> { error.into() },
+                    )?;
+                    Ok(Box::new(app))
                 }),
             )
             .await

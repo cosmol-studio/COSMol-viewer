@@ -21,6 +21,7 @@ use crate::utils::{InstanceGroups, MeshData};
 use crate::utils::{Interpolatable, Logger};
 
 use super::multishadow::MultishadowPass;
+use super::postprocess::Postprocess;
 use super::silhouette::{Destination, SampleMask, SilhouettePass};
 
 const OPAQUE_ALPHA_THRESHOLD: f32 = 0.99;
@@ -303,6 +304,12 @@ pub struct Canvas<L: Logger> {
 }
 
 impl<L: Logger> Canvas<L> {
+    pub fn set_render_options(&mut self, options: crate::RenderOptions) -> Result<(), String> {
+        options.validate()?;
+        self.shader.lock().render_options = options;
+        self.diagnostic_activity = true;
+        Ok(())
+    }
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) unsafe fn set_sample_mask(&self, address: *const std::ffi::c_void) {
         unsafe {
@@ -684,6 +691,8 @@ pub(super) struct Shader {
     scoped_silhouettes: Option<ScopedSilhouettes>,
     silhouette_tags: [Option<glow::Buffer>; 3],
     silhouette_pass: Option<SilhouettePass>,
+    pub(super) render_options: crate::RenderOptions,
+    postprocess: Option<Postprocess>,
     multishadow: Option<Multishadow>,
     multishadow_pass: MultishadowPass,
     multishadow_dirty: bool,
@@ -951,6 +960,8 @@ impl Shader {
                 silhouette_pass: None,
                 multishadow: None,
                 multishadow_pass: MultishadowPass::default(),
+                render_options: crate::RenderOptions::default(),
+                postprocess: None,
                 multishadow_dirty: false,
                 geometry_dirty: false,
                 scene_bounds: SceneBounds::empty(),
@@ -1619,6 +1630,66 @@ impl Shader {
         multisample: bool,
         destination: Destination,
     ) {
+        use glow::HasContext as _;
+        if self.render_options == crate::RenderOptions::default() {
+            if let Some(pass) = self.postprocess.take() {
+                unsafe {
+                    pass.delete(gl);
+                }
+            }
+            self.paint_scene(
+                gl,
+                aspect_ratio,
+                camera_state,
+                pixels_per_point,
+                multisample,
+                destination,
+            );
+            return;
+        }
+        let [_, _, width, height] = destination.viewport;
+        if width <= 0 || height <= 0 {
+            return;
+        }
+        unsafe {
+            destination.restore(gl);
+            let samples = gl.get_parameter_i32(glow::SAMPLES).max(1);
+            let mut scissor = [0; 4];
+            gl.get_parameter_i32_slice(glow::SCISSOR_BOX, &mut scissor);
+            let mut pass = self
+                .postprocess
+                .take()
+                .unwrap_or_else(|| Postprocess::new(gl));
+            match pass.prepare(gl, [width, height], self.render_options, samples) {
+                Ok(target) => {
+                    target.restore(gl);
+                    self.paint_scene(
+                        gl,
+                        aspect_ratio,
+                        camera_state,
+                        pixels_per_point * self.render_options.render_scale,
+                        multisample,
+                        target,
+                    );
+                    gl.scissor(scissor[0], scissor[1], scissor[2], scissor[3]);
+                    pass.finish(gl, self.vao_bg, &destination);
+                }
+                Err(error) => crate::RustLogger.error(format!("Viewer render options: {error}")),
+            }
+            destination.restore(gl);
+            self.postprocess = Some(pass);
+        }
+    }
+
+    fn paint_scene(
+        &mut self,
+        gl: &glow::Context,
+        aspect_ratio: f32,
+        camera_state: &CameraState,
+        pixels_per_point: f32,
+        multisample: bool,
+        destination: Destination,
+    ) {
         let (u_view, u_projection, u_view_pos) = camera_state.matrices(aspect_ratio);
 
         use glow::HasContext as _;
@@ -1851,13 +1922,16 @@ impl Shader {
         self.background_color = background_color;
     }
 
-    fn release_render_effects(&mut self, gl: &glow::Context) {
+    pub(super) fn release_render_effects(&mut self, gl: &glow::Context) {
         use glow::HasContext as _;
 
         unsafe {
             std::mem::take(&mut self.multishadow_pass).destroy(gl);
             if let Some(pass) = self.silhouette_pass.take() {
                 pass.destroy(gl);
+            }
+            if let Some(pass) = self.postprocess.take() {
+                pass.delete(gl);
             }
             for buffer in self.silhouette_tags.iter_mut().filter_map(Option::take) {
                 gl.delete_buffer(buffer);

@@ -33,6 +33,21 @@ matching version section and release footer.
 
 ## [Unreleased]
 
+## [0.6.6-rc.1] - 2026-12-10
+
+### Changed
+
+- Upgrade COSMolKit to `0.6.6-rc.1` across Rust and JavaScript, and
+  `0.6.6rc1` for Python; align CI, documentation, examples and dependency locks.
+
+### Added
+
+- Add interactive `RenderOptions`: independent 1–4x render scaling and optional
+  SMAA for Rust, Python/native/Notebook and Web viewers. Web startup accepts an
+  optional options dictionary. Defaults preserve the original rendering path;
+  scene updates and animation retain the settings, while outlines keep their
+  logical width and screenshots retain their canvas dimensions.
+
 ## [0.6.5] - 2026-12-02
 
 ### Added

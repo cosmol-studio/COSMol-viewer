@@ -202,6 +202,17 @@ impl NotebookViewer {
     pub fn show_camera_parameters(&self, py: Python, enabled: bool) -> PyResult<()> {
         self.send(py, &ViewerCommand::ShowCameraParameters { enabled })
     }
+
+    pub fn set_render_options(
+        &self,
+        py: Python,
+        options: cosmol_viewer_core::RenderOptions,
+    ) -> PyResult<()> {
+        options
+            .validate()
+            .map_err(pyo3::exceptions::PyValueError::new_err)?;
+        self.send(py, &ViewerCommand::SetRenderOptions { options })
+    }
 }
 
 pub trait JsBridge {

@@ -7,6 +7,7 @@ mod external;
 mod image;
 mod input;
 mod notebook;
+mod render_options;
 mod scene;
 mod selection;
 mod shapes;
@@ -28,6 +29,8 @@ pub fn binding_contract_json() -> String {
 mod cosmol_viewer {
     #[pymodule_export]
     use super::image::{Antialiasing, ImageOptions};
+    #[pymodule_export]
+    use super::render_options::RenderOptions;
     #[pymodule_export]
     use super::selection::{Selection, Selector, select};
     #[pymodule_export]

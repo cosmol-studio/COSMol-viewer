@@ -645,6 +645,108 @@ mod tests {
     use super::unpremultiply_rgba;
 
     #[test]
+    #[ignore = "requires an available OpenGL backend"]
+    fn interactive_quality_preserves_native_alpha_and_default_pixels() {
+        use super::*;
+        use crate::{PostAntialiasing, RenderOptions, scene::Silhouettes, shapes::Sphere};
+        let context = OffscreenGl::new().unwrap();
+        let gl = &context.gl;
+        let mut scene = Scene::new();
+        scene.add(Sphere::new([0., 0., 0.], 1.)).unwrap();
+        scene
+            .set_silhouettes(Some(Silhouettes {
+                width: 3.,
+                ..Default::default()
+            }))
+            .unwrap();
+        let mut shader = Shader::new(gl, &scene).unwrap();
+        shader.set_background_color(Vec4::ZERO);
+        let camera = CameraState::default();
+        let capture = |shader: &mut Shader| unsafe {
+            render_single_sample(gl, shader, &camera, 193. / 127., 193, 127, 1.).unwrap()
+        };
+        let baseline = capture(&mut shader);
+        for render_scale in [1., 1.5, 2.] {
+            for post_antialiasing in [PostAntialiasing::None, PostAntialiasing::Smaa] {
+                shader.render_options = RenderOptions {
+                    render_scale,
+                    post_antialiasing,
+                };
+                let image = capture(&mut shader);
+                assert_eq!(image.dimensions(), (193, 127));
+                assert_eq!(image.get_pixel(0, 0).0, [0; 4]);
+                assert_eq!(unsafe { gl.get_error() }, glow::NO_ERROR);
+                if shader.render_options != RenderOptions::default() {
+                    assert!(image.pixels().any(|p| p[3] > 0 && p[3] < 255));
+                }
+            }
+        }
+        shader.render_options = RenderOptions::default();
+        assert_eq!(capture(&mut shader), baseline);
+        // Exercise native per-sample silhouettes with postprocessing enabled.
+        // A single-sample test cannot detect accidental loss of the destination's MSAA.
+        // Windows Surfman may use ANGLE ES 3.0, which has no glSampleMaski.
+        let sample_mask = context
+            ._context
+            .device
+            .get_proc_address(&context._context.context, "glSampleMaski");
+        if !sample_mask.is_null() {
+            unsafe {
+                shader.set_sample_mask(sample_mask);
+                let framebuffer = gl.create_framebuffer().unwrap();
+                gl.bind_framebuffer(glow::FRAMEBUFFER, Some(framebuffer));
+                let mut buffers = Vec::new();
+                for (format, attachment) in [
+                    (glow::RGBA8, glow::COLOR_ATTACHMENT0),
+                    (glow::DEPTH_COMPONENT24, glow::DEPTH_ATTACHMENT),
+                ] {
+                    let buffer = gl.create_renderbuffer().unwrap();
+                    buffers.push(buffer);
+                    gl.bind_renderbuffer(glow::RENDERBUFFER, Some(buffer));
+                    gl.renderbuffer_storage_multisample(glow::RENDERBUFFER, 4, format, 193, 127);
+                    gl.framebuffer_renderbuffer(
+                        glow::FRAMEBUFFER,
+                        attachment,
+                        glow::RENDERBUFFER,
+                        Some(buffer),
+                    );
+                }
+                assert_eq!(
+                    gl.check_framebuffer_status(glow::FRAMEBUFFER),
+                    glow::FRAMEBUFFER_COMPLETE
+                );
+                for post_antialiasing in [PostAntialiasing::None, PostAntialiasing::Smaa] {
+                    shader.render_options = RenderOptions {
+                        render_scale: 2.,
+                        post_antialiasing,
+                    };
+                    shader.paint(
+                        gl,
+                        193. / 127.,
+                        &camera,
+                        1.,
+                        true,
+                        Destination {
+                            framebuffer: Some(framebuffer),
+                            viewport: [0, 0, 193, 127],
+                            scissor_enabled: false,
+                        },
+                    );
+                    gl.finish();
+                    assert_eq!(gl.get_parameter_i32(glow::SAMPLES), 4);
+                    assert_eq!(gl.get_error(), glow::NO_ERROR);
+                }
+                gl.bind_framebuffer(glow::FRAMEBUFFER, None);
+                for buffer in buffers {
+                    gl.delete_renderbuffer(buffer);
+                }
+                gl.delete_framebuffer(framebuffer);
+            }
+        }
+        shader.release_render_effects(gl);
+    }
+
+    #[test]
     fn straight_alpha_preserves_opaque_pixels_and_clears_invisible_rgb() {
         let mut pixels = [20, 100, 240, 255, 70, 80, 90, 0];
         unpremultiply_rgba(&mut pixels);

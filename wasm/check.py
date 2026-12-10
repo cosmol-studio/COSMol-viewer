@@ -51,6 +51,7 @@ def validate(pkg: Path, env: dict[str, str], browser: bool) -> None:
     run(node, "--test", str(ROOT / "wasm/tests/binding_surface.mjs"), cwd=ROOT, env=runtime_env)
     if browser:
         run(node, "--test", str(ROOT / "wasm/tests/browser_render.mjs"), cwd=ROOT, env=runtime_env)
+        run(node, "--test", str(ROOT / "wasm/tests/browser_render_options.mjs"), cwd=ROOT, env=runtime_env)
     with tempfile.TemporaryDirectory(prefix="cosmol-viewer-types-") as temporary:
         dependencies = json.loads((pkg / "package.json").read_text(encoding="utf-8")).get("dependencies", {})
         config = Path(temporary) / "tsconfig.json"

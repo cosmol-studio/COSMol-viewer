@@ -69,6 +69,14 @@ pub(crate) fn expand(native: ItemImpl) -> syn::Result<TokenStream> {
                         }
                         // Concrete native class borrows retain wasm-bindgen's pointer validation.
                         arguments.push(quote!(#identifier: #ty));
+                    } else if let Type::Path(path) = &**ty
+                        && let Some(segment) = path.path.segments.last()
+                        && segment.ident == "Option"
+                        && let syn::PathArguments::AngleBracketed(args) = &segment.arguments
+                        && let Some(syn::GenericArgument::Type(inner)) = args.args.first()
+                    {
+                        arguments.push(quote!(#identifier: Option<::tsify::Ts<<#inner as crate::input::CheckedValue>::Wire>>));
+                        conversions.push(quote!(let #identifier = #identifier.map(crate::input::read::<#inner>).transpose()?;));
                     } else {
                         arguments.push(quote!(#identifier: ::tsify::Ts<<#ty as crate::input::CheckedValue>::Wire>));
                         conversions.push(

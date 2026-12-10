@@ -21,6 +21,44 @@ Runtime Selection
 
 The returned viewer must remain referenced while it is being updated.
 
+Interactive Quality
+-------------------
+
+Use the same settings for a native window or a Notebook canvas:
+
+.. code-block:: python
+
+   from cosmol_viewer import RenderOptions, Viewer
+
+   viewer = Viewer.show(scene, width=800, height=500)
+   viewer.set_render_options(RenderOptions(
+       render_scale=2.0,
+       post_antialiasing="smaa",
+   ))
+   viewer.set_render_options(RenderOptions())  # Restore previous defaults.
+
+The independent controls default to ``render_scale=1.0`` and
+``post_antialiasing="none"``. Scale accepts finite numbers from 1 to 4; SMAA is
+selected with ``"smaa"``. Each call replaces both settings, which survive scene
+updates and animation playback.
+
+Scaling renders scene color, depth and outlines at DPR times the chosen scale,
+then downsamples on the GPU. SMAA runs at the final canvas resolution. Outline
+widths, interface overlays and screenshot dimensions stay the same. A 2x scale
+uses four times as many scene pixels. Targets must fit GPU limits and a
+32-megapixel budget. Scene image export continues to use ``ImageOptions``.
+
+Rust embeddings use the shared ``RenderOptions`` and ``PostAntialiasing`` types
+through ``App::set_render_options``; native viewer handles provide the same
+setter. For example:
+
+.. code-block:: rust
+
+   app.set_render_options(cosmol_viewer::RenderOptions {
+       render_scale: 2.0,
+       post_antialiasing: cosmol_viewer::PostAntialiasing::Smaa,
+   })?;
+
 Interaction Controls
 --------------------
 
