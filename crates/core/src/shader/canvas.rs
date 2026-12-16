@@ -286,6 +286,7 @@ impl FrameRate {
 pub struct Canvas<L: Logger> {
     shader: Arc<Mutex<Shader>>,
     camera_state: CameraState,
+    requested_ortho_height: Option<f32>,
     animation: Option<Animation>,
     auto_rotate: AutoRotate,
     interpolate_enabled: bool,
@@ -329,6 +330,7 @@ impl<L: Logger> Canvas<L> {
             last_frame_id: None,
             logger,
             camera_parameter_logging: false,
+            requested_ortho_height: camera_state.ortho_height,
             last_logged_camera_state: camera_state,
             last_camera_log_time: None,
             show_fps: false,
@@ -360,6 +362,7 @@ impl<L: Logger> Canvas<L> {
             last_frame_id: None,
             logger,
             camera_parameter_logging: false,
+            requested_ortho_height: camera_state.ortho_height,
             last_logged_camera_state: camera_state,
             last_camera_log_time: None,
             show_fps: false,
@@ -470,6 +473,11 @@ impl<L: Logger> Canvas<L> {
                 }
             };
             if let Some(frame) = frame_to_render {
+                Self::sync_projection(
+                    &mut self.camera_state,
+                    &mut self.requested_ortho_height,
+                    &frame,
+                );
                 self.auto_rotate = frame.auto_rotate;
                 self.shader.lock().update_scene(Some(&frame), static_scene);
             }
@@ -480,9 +488,12 @@ impl<L: Logger> Canvas<L> {
         if !zoom_disabled && scroll_delta != 0.0 {
             let zoom_factor = 1.0 + scroll_delta * 0.001;
 
-            self.camera_state.distance *= zoom_factor;
-
-            self.camera_state.distance = self.camera_state.distance.clamp(0.1, 500.0);
+            if let Some(height) = &mut self.camera_state.ortho_height {
+                *height = (*height * zoom_factor).clamp(0.0001, 1.0e7);
+            } else {
+                self.camera_state.distance =
+                    (self.camera_state.distance * zoom_factor).clamp(0.1, 500.0);
+            }
         }
 
         if response.dragged() {
@@ -619,7 +630,21 @@ impl<L: Logger> Canvas<L> {
         self.animation = Some(animation);
     }
 
+    // Repeated geometry updates must not undo interactive zoom.
+    fn sync_projection(camera: &mut CameraState, previous: &mut Option<f32>, scene: &Scene) {
+        let requested = scene.camera_state.and_then(|c| c.ortho_height);
+        if requested != *previous {
+            camera.ortho_height = requested;
+            *previous = requested;
+        }
+    }
+
     pub fn update_scene(&mut self, scene: &Scene) {
+        Self::sync_projection(
+            &mut self.camera_state,
+            &mut self.requested_ortho_height,
+            scene,
+        );
         self.diagnostic_activity = true;
         self.auto_rotate = scene.auto_rotate;
         self.shader.lock().update_scene(Some(scene), None);
@@ -1531,7 +1556,13 @@ impl Shader {
             self.u_normal_matrix.as_ref(),
         );
         gl.uniform_3_f32_slice(uniforms.light_pos.as_ref(), light_dir_world.as_ref());
-        gl.uniform_3_f32_slice(uniforms.view_pos.as_ref(), u_view_pos.as_ref());
+        // Homogeneous eye: point for perspective, parallel direction for orthographic.
+        let eye = if u_projection.w_axis.w == 1.0 {
+            u_view.row(2).truncate().extend(0.0)
+        } else {
+            u_view_pos.extend(1.0)
+        };
+        gl.uniform_4_f32_slice(uniforms.view_pos.as_ref(), eye.as_ref());
         gl.uniform_3_f32_slice(uniforms.light_color.as_ref(), light_color.as_ref());
         gl.uniform_1_f32(uniforms.light_intensity.as_ref(), light_intensity);
         gl.uniform_3_f32_slice(
@@ -1962,6 +1993,8 @@ pub struct CameraState {
     pub distance: f32,
     pub rotation: Quat,
     pub fov: f32,
+    #[serde(default)]
+    pub ortho_height: Option<f32>,
 }
 
 impl CameraState {
@@ -1971,6 +2004,7 @@ impl CameraState {
             distance,
             rotation: Quat::IDENTITY, // no rotation
             fov: 15.0,
+            ortho_height: None,
         }
     }
 
@@ -1991,6 +2025,7 @@ impl CameraState {
             distance,
             rotation: rotation.normalize(),
             fov,
+            ortho_height: None,
         }
     }
 
@@ -2008,13 +2043,14 @@ impl CameraState {
         let up = self.rotation * Vec3::Y;
 
         let view = glam::camera::rh::view::look_at_mat4(view_pos, view_pos + dir, up);
-        // Preserve the old perspective_rh convention: right-handed, Y-up, Z in [0, 1].
-        let projection = glam::camera::rh::proj::directx::perspective(
-            self.fov.to_radians(),
-            aspect,
-            0.1,
-            2000.0,
-        );
+        // Use the full GL depth range for orthographic views. Preserve legacy perspective Z.
+        let projection = if let Some(height) = self.ortho_height {
+            let h = height * 0.5;
+            let w = h * aspect;
+            glam::camera::rh::proj::opengl::orthographic(-w, w, -h, h, 0.1, 2000.0)
+        } else {
+            glam::camera::rh::proj::directx::perspective(self.fov.to_radians(), aspect, 0.1, 2000.0)
+        };
 
         (view, projection, view_pos)
     }
@@ -2069,7 +2105,7 @@ impl CameraState {
 
     pub fn format_orbit_parameters(&self) -> String {
         let (azimuth, elevation, roll) = self.orbit_angles_degrees();
-        format!(
+        let mut parameters = format!(
             "camera: azimuth={:.3}, elevation={:.3}, roll={:.3}, distance={:.3}, target=[{:.3}, {:.3}, {:.3}], fov={:.3}",
             azimuth,
             elevation,
@@ -2079,11 +2115,16 @@ impl CameraState {
             self.target.y,
             self.target.z,
             self.fov
-        )
+        );
+        if let Some(height) = self.ortho_height {
+            parameters.push_str(&format!(", orthographic=True, ortho_height={height}"));
+        }
+        parameters
     }
 
     fn is_visibly_different_from(&self, other: &Self) -> bool {
-        (self.target - other.target).length_squared() > 1.0e-8
+        self.ortho_height != other.ortho_height
+            || (self.target - other.target).length_squared() > 1.0e-8
             || (self.distance - other.distance).abs() > 1.0e-4
             || (self.fov - other.fov).abs() > 1.0e-4
             || self.rotation.dot(other.rotation).abs() < 0.999_999
@@ -2258,6 +2299,20 @@ mod tests {
                     .abs_diff_eq(Vec3::Y, 1e-4)
             );
         }
+    }
+
+    #[test]
+    fn orthographic_projection_preserves_scale_and_linear_depth() {
+        let mut camera = CameraState::default();
+        camera.ortho_height = Some(10.);
+        let (_, p, _) = camera.matrices(1.6);
+        let point = |z| p.project_point3(Vec3::new(8., 5., z));
+        let a = point(-10.);
+        let b = point(-20.);
+        assert!(a.truncate().abs_diff_eq(glam::Vec2::ONE, 1e-6));
+        assert_eq!(a.truncate(), b.truncate());
+        assert!((b.z - a.z - (point(-30.).z - b.z)).abs() < 1e-6);
+        assert!(b.z > a.z);
     }
 
     #[test]

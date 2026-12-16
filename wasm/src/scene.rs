@@ -121,6 +121,10 @@ impl Scene {
         );
         Ok(())
     }
+    /// Set parallel projection with optional vertical span in world units.
+    pub fn set_orthographic(&self, enabled: bool, height: Option<f32>) -> Result<(), String> {
+        self.state.lock().unwrap().set_orthographic(enabled, height)
+    }
     pub fn rotate_camera(&self, azimuth_delta: f32, elevation_delta: f32, roll_delta: f32) {
         self.state
             .lock()

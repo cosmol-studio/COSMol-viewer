@@ -2,7 +2,7 @@ precision mediump float;
 
 uniform vec3 u_light_pos;
 uniform vec3 u_light_color;
-uniform vec3 u_view_pos;
+uniform vec4 u_view_pos;
 uniform float u_light_intensity;
 uniform vec3 u_ambient_light_color;
 uniform float u_ambient_light_intensity;
@@ -85,7 +85,7 @@ void main() {
     // Normalize once
     vec3 N = normalize(v_normal);
     vec3 L = normalize(u_light_pos - v_frag_pos);
-    vec3 V = normalize(u_view_pos - v_frag_pos);
+    vec3 V = normalize(u_view_pos.xyz - u_view_pos.w * v_frag_pos);
     float roughness = clamp(v_material.x, 0.04, 1.0);
     float metallic = clamp(v_material.y, 0.0, 1.0);
     vec3 base_color = v_color.rgb;

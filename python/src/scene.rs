@@ -372,9 +372,13 @@ distance : float, optional
 target : [float, float, float], optional
     XYZ point the camera looks at.
 fov : float, optional
-    Vertical field of view in degrees.
+    Vertical field of view in degrees for perspective projection.
+orthographic : bool, optional
+    Enable parallel projection or return to perspective. Omit to retain the mode.
+ortho_height : float, optional
+    Visible vertical span in world units. Providing it enables orthographic projection.
 "#]
-    #[pyo3(signature = (azimuth=0.0, elevation=0.0, roll=0.0, distance=35.0, target=[0.0, 0.0, 0.0], fov=15.0))]
+    #[pyo3(signature = (azimuth=0.0, elevation=0.0, roll=0.0, distance=35.0, target=[0.0, 0.0, 0.0], fov=15.0, *, orthographic=None, ortho_height=None))]
     pub fn set_camera_view(
         &mut self,
         azimuth: f32,
@@ -383,9 +387,27 @@ fov : float, optional
         distance: f32,
         target: [f32; 3],
         fov: f32,
-    ) {
+        orthographic: Option<bool>,
+        ortho_height: Option<f32>,
+    ) -> PyResult<()> {
+        let previous = self.inner.camera_state;
         self.inner
             .set_camera_view(azimuth, elevation, roll, distance, target, fov);
+        if let Some(enabled) = orthographic.or(ortho_height.map(|_| true)) {
+            if let Err(error) = self.inner.set_orthographic(enabled, ortho_height) {
+                self.inner.camera_state = previous;
+                return Err(pyo3::exceptions::PyValueError::new_err(error));
+            }
+        }
+        Ok(())
+    }
+
+    /// Switch projection, optionally specifying the vertical span in world units.
+    #[pyo3(signature = (enabled=true, height=None))]
+    pub fn set_orthographic(&mut self, enabled: bool, height: Option<f32>) -> PyResult<()> {
+        self.inner
+            .set_orthographic(enabled, height)
+            .map_err(pyo3::exceptions::PyValueError::new_err)
     }
 
     #[doc = r#"

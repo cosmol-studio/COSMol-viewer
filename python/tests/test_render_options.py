@@ -1,10 +1,21 @@
 """Interactive quality configuration validates before sending renderer requests."""
 import unittest
 
-from cosmol_viewer import RenderOptions
+from cosmol_viewer import RenderOptions, Scene
 
 
 class RenderOptionsTests(unittest.TestCase):
+    def test_orthographic_camera(self):
+        scene = Scene()
+        scene.set_camera_view(distance=15, orthographic=True, ortho_height=13.45)
+        scene.set_orthographic(False)
+        scene.set_orthographic()
+        for height in [0, -1, float("inf"), float("nan")]:
+            with self.assertRaises(ValueError):
+                scene.set_orthographic(True, height)
+        with self.assertRaises(ValueError):
+            scene.set_camera_view(orthographic=False, ortho_height=10)
+
     def test_defaults_and_independent_controls(self):
         defaults = RenderOptions()
         self.assertEqual(defaults.render_scale, 1)

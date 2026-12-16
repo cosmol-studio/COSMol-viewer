@@ -49,6 +49,19 @@ Use ``rotate_camera()`` for relative changes. ``set_camera_distance()``,
 ``set_camera_target()``, and ``set_camera_fov()`` preserve the other camera
 components.
 
+Perspective is the default. For a parallel view, specify the vertical span
+in world units after scene scaling. Width follows the viewport aspect ratio.
+
+.. code-block:: python
+
+   scene.set_camera_view(distance=15, orthographic=True, ortho_height=13.45)
+   scene.set_orthographic(False)  # Return to perspective.
+   scene.set_orthographic(True)   # Match the framing at the target.
+
+In orthographic mode the wheel adjusts the span. Distance affects clipping,
+and the field of view is retained for the next perspective view. To change
+the span without changing the pose, use ``scene.set_orthographic(True, 10.0)``.
+
 For a native interactive viewer, camera parameter logging prints a compact
 parameter line whenever the camera moves:
 

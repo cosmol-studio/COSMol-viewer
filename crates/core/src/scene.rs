@@ -79,6 +79,7 @@ pub struct Scene {
     pub silhouettes: Option<Silhouettes>,
     #[serde(default)]
     pub multishadow: Option<Multishadow>,
+    #[serde(with = "camera_wire")]
     pub camera_state: Option<CameraState>,
     pub named_shapes: HashMap<String, Shape>,
     pub unnamed_shapes: Vec<Shape>,
@@ -92,6 +93,95 @@ pub struct Scene {
     pub molecule_palette: Option<MoleculeColors>,
 }
 
+// Postcard encoded the old Option<CameraState> using tags 0 and 1.
+// Keep both layouts byte-compatible and reserve tag 2 for the extra height.
+mod camera_wire {
+    use super::CameraState;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    #[derive(Serialize, Deserialize)]
+    struct Orbit {
+        target: glam::Vec3,
+        distance: f32,
+        rotation: glam::Quat,
+        fov: f32,
+    }
+    #[derive(Serialize, Deserialize)]
+    enum Wire {
+        Default,
+        Perspective(Orbit),
+        Orthographic(Orbit, f32),
+    }
+
+    #[test]
+    fn camera_wire_preserves_legacy_orbits_and_orthographic_scenes() {
+        #[derive(Serialize, Deserialize)]
+        struct Camera(#[serde(with = "super::camera_wire")] Option<CameraState>);
+        let c = CameraState::default();
+        let old = Some(Orbit {
+            target: c.target,
+            distance: c.distance,
+            rotation: c.rotation,
+            fov: c.fov,
+        });
+        let bytes = postcard::to_allocvec(&old).unwrap();
+        assert_eq!(postcard::to_allocvec(&Camera(Some(c))).unwrap(), bytes);
+        assert_eq!(
+            postcard::from_bytes::<Camera>(&bytes)
+                .unwrap()
+                .0
+                .unwrap()
+                .ortho_height,
+            None
+        );
+        let mut scene = super::Scene::new();
+        scene.set_orthographic(true, None).unwrap();
+        let expected = 2.0 * c.distance * (c.fov.to_radians() / 2.0).tan();
+        scene.set_camera_distance(100.);
+        let encoded = postcard::to_allocvec(&scene).unwrap();
+        let decoded: super::Scene = postcard::from_bytes(&encoded).unwrap();
+        assert_eq!(decoded.camera_state.unwrap().ortho_height, Some(expected));
+    }
+
+    pub fn serialize<S: Serializer>(camera: &Option<CameraState>, s: S) -> Result<S::Ok, S::Error> {
+        if s.is_human_readable() {
+            return camera.serialize(s);
+        }
+        let Some(c) = camera else {
+            return Wire::Default.serialize(s);
+        };
+        let orbit = Orbit {
+            target: c.target,
+            distance: c.distance,
+            rotation: c.rotation,
+            fov: c.fov,
+        };
+        match c.ortho_height {
+            Some(h) => Wire::Orthographic(orbit, h),
+            None => Wire::Perspective(orbit),
+        }
+        .serialize(s)
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<CameraState>, D::Error> {
+        if d.is_human_readable() {
+            return Option::deserialize(d);
+        }
+        let (c, ortho_height) = match Wire::deserialize(d)? {
+            Wire::Default => return Ok(None),
+            Wire::Perspective(c) => (c, None),
+            Wire::Orthographic(c, h) if h.is_finite() && h > 0.0 => (c, Some(h)),
+            _ => return Err(serde::de::Error::custom("invalid orthographic height")),
+        };
+        Ok(Some(CameraState {
+            target: c.target,
+            distance: c.distance,
+            rotation: c.rotation,
+            fov: c.fov,
+            ortho_height,
+        }))
+    }
+}
+
 /// The scene layout used by saved CMV2 notebook payloads.
 #[doc(hidden)]
 #[derive(Deserialize)]
@@ -101,6 +191,7 @@ pub struct SceneV2 {
     zoom_disabled: bool,
     auto_rotate: AutoRotate,
     depth_cue: DepthCue,
+    #[serde(with = "camera_wire")]
     camera_state: Option<CameraState>,
     named_shapes: HashMap<String, Shape>,
     unnamed_shapes: Vec<Shape>,
@@ -400,9 +491,33 @@ impl Scene {
         target: [f32; 3],
         fov: f32,
     ) {
+        let ortho_height = self.camera_state.and_then(|c| c.ortho_height);
         self.camera_state = Some(CameraState::from_orbit_angles(
             azimuth, elevation, roll, distance, target, fov,
         ));
+        self.camera_state.as_mut().unwrap().ortho_height = ortho_height;
+    }
+
+    /// Switch projection. Height is the vertical span in world units after scene scaling.
+    /// Omitting it preserves the current framing at the orbit target.
+    pub fn set_orthographic(&mut self, enabled: bool, height: Option<f32>) -> Result<(), String> {
+        let mut camera = self.camera_state.unwrap_or_default();
+        camera.ortho_height = if enabled {
+            let h = height
+                .or(camera.ortho_height)
+                .unwrap_or_else(|| 2.0 * camera.distance * (camera.fov.to_radians() * 0.5).tan());
+            if !h.is_finite() || h <= 0.0 || !(2.0 / h).is_finite() {
+                return Err("orthographic height must be finite and positive".into());
+            }
+            Some(h)
+        } else {
+            if height.is_some() {
+                return Err("height requires orthographic projection".into());
+            }
+            None
+        };
+        self.camera_state = Some(camera);
+        Ok(())
     }
 
     pub fn rotate_camera(&mut self, azimuth_delta: f32, elevation_delta: f32, roll_delta: f32) {

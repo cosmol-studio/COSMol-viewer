@@ -932,10 +932,11 @@ impl SilhouettePass {
             pixels_per_point / sample_spacing,
         );
         gl.uniform_1_f32(uniforms.sample_spacing.as_ref(), sample_spacing);
-        gl.uniform_2_f32(
+        gl.uniform_3_f32(
             uniforms.projection_depth.as_ref(),
             projection.z_axis.z,
             projection.w_axis.z,
+            projection.w_axis.w,
         );
         if target.samples > 1 {
             // glSampleMaski is core in OpenGL 3.2 / ES 3.1, but glow does not expose it.

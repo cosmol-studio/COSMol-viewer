@@ -166,6 +166,21 @@ width of zero disables the display's silhouettes.
    const ligandStyle = sticks.silhouettes(new Uint8Array([20, 20, 20]), 2);
    scene.set("ligand", ligand, ligandStyle);
 
+Orthographic camera
+-------------------
+
+Perspective is the default. Parallel projection keeps apparent size independent
+of distance. Height is the vertical span in world units after scene scaling.
+Omit it when switching from perspective to match the framing at the target.
+The wheel changes the span while the camera stays in place.
+
+.. code-block:: javascript
+
+   scene.setOrthographic(true, 13.45);
+   viewer.update(scene);
+   scene.setOrthographic(false);
+   viewer.update(scene);
+
 Interactive quality
 -------------------
 

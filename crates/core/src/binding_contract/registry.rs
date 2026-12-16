@@ -229,6 +229,12 @@ binding_contract! {
             javascript: Projection::supported("Scene.setCameraView", &[Browser]),
         },
         {
+            semantic_id: "Scene.set_orthographic", rust: crate::scene::Scene::set_orthographic,
+            signature: fn(scene: &mut crate::scene::Scene, enabled: bool, height: Option<f32>) -> Result<(), String>, receiver: mutable, platforms: &[Native, Browser],
+            python: Projection::supported("Scene.set_orthographic", &[Native, Notebook]),
+            javascript: Projection::supported("Scene.setOrthographic", &[Browser]),
+        },
+        {
             semantic_id: "Scene.rotate_camera", rust: crate::scene::Scene::rotate_camera,
             signature: fn(scene: &mut crate::scene::Scene, azimuth_delta: f32, elevation_delta: f32, roll_delta: f32), receiver: mutable, platforms: &[Native, Browser],
             python: Projection::supported("Scene.rotate_camera", &[Native, Notebook]).with_defaults(&[BindingDefault { parameter: "roll_delta", value: "0.0" }]),

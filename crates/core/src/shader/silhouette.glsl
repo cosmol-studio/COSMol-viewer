@@ -12,7 +12,7 @@ uniform ivec2 u_origin;
 uniform vec3 u_color;
 uniform float u_width;
 uniform float u_depth_jump;
-uniform vec2 u_projection_depth;
+uniform vec3 u_projection_depth;
 uniform float u_sample_spacing;
 
 #ifdef USE_DEPTH_CULLING
@@ -37,7 +37,10 @@ uniform float u_width_scale;
 out vec4 frag_color;
 
 float eye_depth(float depth) {
-    // Invert the depth component of the perspective projection used to draw the scene.
+    // Orthographic depth is linear. Perspective depth requires a reciprocal.
+    if (u_projection_depth.z == 1.0) {
+        return (u_projection_depth.y - (2.0 * depth - 1.0)) / u_projection_depth.x;
+    }
     return u_projection_depth.y / (2.0 * depth - 1.0 + u_projection_depth.x);
 }
 

@@ -33,6 +33,11 @@ matching version section and release footer.
 
 ## [Unreleased]
 
+### Added
+
+- Add orthographic projection for interactive viewers and image export, with
+  an explicit vertical span or automatic framing at the camera target.
+
 ## [0.6.6-rc.1] - 2026-12-10
 
 ### Changed

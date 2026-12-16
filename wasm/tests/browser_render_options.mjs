@@ -85,6 +85,17 @@ test("viewer quality options preserve defaults, dimensions, line width, alpha an
                     return {partial,width};
                 }
                 const original=await capture();
+                scene.setOrthographic(true, 6);
+                await viewer.render(scene);
+                const ortho=await capture();
+                const footprint=image=>image.data.reduce((n,v,i)=>n+Number(i%4===0 && v>128),0);
+                check(footprint(ortho)>100 && !equal(original,ortho),"orthographic projection missing");
+                scene.setCameraDistance(30);
+                await viewer.render(scene);
+                check(Math.abs(footprint(ortho)-footprint(await capture()))<10*dpr,"orthographic scale changed with distance");
+                scene.setCameraDistance(8);
+                scene.setOrthographic(false);
+                await viewer.render(scene);
                 check(original.width===193*dpr && original.height===127*dpr,"baseline canvas dimensions: "+JSON.stringify([original.width,original.height,dpr,devicePixelRatio]));
                 viewer.setRenderOptions({});
                 const defaults=await capture();
