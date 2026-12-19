@@ -1,14 +1,10 @@
 //! Show flat element colors with depth-based silhouettes.
 
-use cosmol_viewer::{
-    BallAndStick, ImageRenderer, MoleculeColors, Scene, Silhouettes, Viewer, utils::Color,
-};
+use cosmol_viewer::{BallAndStick, MoleculeColors, Scene, Silhouettes, utils::Color};
 use cosmolkit::Molecule;
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    cosmol_viewer_core::register_render();
-
-    let ligand = Molecule::from_sdf(include_str!("6fi1_ligand.sdf"))?.with_kekulized_bonds()?;
+pub fn build_scene(sdf: &str) -> Result<Scene, Box<dyn std::error::Error>> {
+    let ligand = Molecule::from_sdf(sdf)?.with_kekulized_bonds()?;
     let colors = MoleculeColors::new([("C", [255, 197, 50].into())])?;
 
     let mut scene = Scene::new();
@@ -31,7 +27,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         width: 4.0,
         depth_jump: 0.03,
     }))?;
+    Ok(scene)
+}
 
+#[cfg(not(target_arch = "wasm32"))]
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    use cosmol_viewer::{ImageRenderer, Viewer};
+    cosmol_viewer_core::register_render();
+    let scene = build_scene(include_str!("6fi1_ligand.sdf"))?;
     ImageRenderer::save_png(&scene, "flat_lighting.png", 1200, 900)?;
     Viewer::show(&scene, 800.0, 600.0)?.keep_alive()?;
     Ok(())

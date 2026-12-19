@@ -41,6 +41,7 @@ pub fn Navbar() -> Element {
                 VersionSwitch {}
                 div {
                     class: "docs-top-links",
+                    a { href: "/gallery", "Gallery" }
                     Link { to: Route::SearchPage { q: String::new(), fragment: String::new() }, "Search" }
                     Link { to: if is_javascript { Route::JavaScript { fragment: String::new() } } else { Route::Python {} }, "Guides" }
                     Link { to: if is_javascript { Route::JavaScriptApi { fragment: String::new() } } else { Route::Api { fragment: String::new() } }, "API reference" }

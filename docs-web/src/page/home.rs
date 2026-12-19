@@ -109,6 +109,10 @@ fn HeroStructure() -> Element {
                         label: "Human vitamin D receptor bound to calcitriol. Drag to rotate and scroll to zoom.",
                         loading: "Loading molecular structure…",
                     }
+                    a { class: "hero-gallery-link", href: "/gallery",
+                        "Explore gallery"
+                        span { aria_hidden: "true", "→" }
+                    }
                 }
             }
         }

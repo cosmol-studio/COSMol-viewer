@@ -26,20 +26,22 @@ js-sys = { version = "=0.3.105", optional = true }
 web-sys = { version = "=0.3.105", optional = true, features = [
     "Window", "Document", "Element", "HtmlElement", "HtmlInputElement",
     "HtmlButtonElement", "Node", "Event", "EventTarget", "History", "Location",
-    "Url", "UrlSearchParams", "NodeList", "HtmlLinkElement", "StyleSheet", "console",
+    "Url", "NodeList", "HtmlLinkElement", "StyleSheet", "console",
     "MutationObserver", "MutationObserverInit",
-    "HtmlCanvasElement", "HtmlSelectElement", "DomRect",
+    "Response", "UrlSearchParams", "HtmlCanvasElement", "HtmlSelectElement", "DomRect",
     "IntersectionObserver", "IntersectionObserverEntry", "IntersectionObserverInit",
 ] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 cosmol_viewer = { path = "../cosmol_viewer", optional = true }
-cosmolkit = { version = "=0.6.6-rc.1", default-features = false, features = ["cap-bio", "cap-io", "cap-kekulize", "cap-transforms"], optional = true }
+cosmolkit = { version = "0.6.6-rc.6", default-features = false, features = ["cap-bio", "cap-io", "cap-kekulize", "cap-transforms"], optional = true }
+gloo-timers = { version = "0.3", features = ["futures"], optional = true }
+wasm-bindgen-futures = { version = "0.4", optional = true }
 futures-channel = { version = "0.3", optional = true }
 
 [features]
 default = ["web"]
-web = ["dep:dioxus", "dioxus/web", "dep:web-sys", "dep:wasm-bindgen", "dep:js-sys", "dep:serde_json", "dep:cosmol_viewer", "dep:cosmolkit", "dep:futures-channel"]
+web = ["dep:dioxus", "dioxus/web", "dep:web-sys", "dep:wasm-bindgen", "dep:js-sys", "dep:serde_json", "dep:cosmol_viewer", "dep:cosmolkit", "dep:futures-channel", "dep:gloo-timers", "dep:wasm-bindgen-futures"]
 ssg = ["dioxus/fullstack"]
 server = ["dep:dioxus", "dioxus/server", "dioxus/fullstack", "dep:serde_json"]
 search-engine = ["dep:serde", "dep:serde_json", "dep:wasm-bindgen", "dep:js-sys", "dep:web-sys"]

@@ -173,8 +173,8 @@ def check_output(public: Path) -> int:
         metadata = read_metadata(page)
         has_gallery = "gallery-stage" in metadata.ids
         has_client = CLIENT_MODULE.search(html) is not None
-        if has_gallery and not has_client:
-            raise ValueError(f"{relative}: missing the Dioxus client for the live homepage")
+        if (has_gallery or route == "gallery") and not has_client:
+            raise ValueError(f"{relative}: missing the Dioxus client for a live page")
         expected_versions = [(entry["version"], entry["url"]) for entry in load_catalog()["versions"]]
         if metadata.version_links != expected_versions or not {
             "docs-version-switch", "docs-version-options", "docs-version-current",
@@ -195,7 +195,7 @@ def check_output(public: Path) -> int:
             )
         # Archive hostnames may legitimately contain "cosmol-viewer-docs-web";
         # detect executable runtime dependencies, not plain version links.
-        if route and (has_client or any(marker in html for marker in (
+        if route and route != "gallery" and (has_client or any(marker in html for marker in (
             "hydrate_queue", "initial_dioxus_hydration_data",
         ))):
             raise ValueError(f"client runtime was not stripped from {relative}")

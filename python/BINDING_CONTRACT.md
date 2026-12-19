@@ -57,8 +57,10 @@ The selection adapter accepts actual `cosmolkit.Molecule` and `cosmolkit.Protein
 objects. The binding imports the source once into this extension's native CK
 value: both Molecule and Protein use `to_transfer_binary()` and the corresponding
 native `ck::Molecule::from_transfer_binary` / `ck::Protein::from_transfer_binary`.
-Rust pins CK `0.6.6-rc.1` and Python pins `0.6.6rc1` for the transfer format's
-exact-version requirement. Protein is decoded directly without mmCIF conversion
+Cargo allows compatible CK updates. For releases, the resolved
+`cosmolkit-io` version in Cargo.lock must match the Python and npm CK packages
+because the transfer format checks the exact version.
+Protein is decoded directly without mmCIF conversion
 or another protein projection.
 
 All selection IDs come from the imported native source. `select`, atom/residue/

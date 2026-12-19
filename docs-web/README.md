@@ -130,8 +130,8 @@ package's `Cargo.toml`; `COSMOL_VIEWER_WASM_BINDGEN` can select an existing matc
 binary. The `wasm32-unknown-unknown` Rust target must also be installed.
 
 The production deployment renders static HTML with native Dioxus and uploads
-it to Cloudflare Pages. It does not compile the site's browser WASM; only the
-independent search engine and the homepage gallery use WASM. Pushes to
+it to Cloudflare Pages. The homepage and Gallery retain the Dioxus browser
+runtime. The search page loads its independent WASM module. Pushes to
 `main` build and deploy through `.github/workflows/docs-web.yml`, using the
 checkout's Python extension and generated WASM declarations. URLs omit `.html` and trailing
 slashes; legacy addresses redirect to the canonical pages.
@@ -241,6 +241,27 @@ cargo test --manifest-path docs-web/Cargo.toml --lib --no-default-features --fea
 For Windows Sphinx generation, use the checked-in runner described in
 [the documentation build instructions](../docs/README.md).
 
+
+## Example gallery
+
+`/gallery` keeps one WebGL canvas alive while switching examples. The Rust
+examples expose their scene builders to the site. Add entries in
+`src/page/collection.rs` and connect the builder in `src/page/collection/player.rs`.
+Use matching Rust and Python filenames under `cosmol_viewer/examples/`.
+The active example is shareable, for example `/gallery?example=flat_binding_site`.
+
+Gallery views use SMAA by default. The HD button adds 2× supersampling on
+each axis and keeps SMAA enabled. Switching examples preserves this choice.
+
+After preparing the static site, CI visits the gallery with Playwright and
+captures each example on the same canvas in HD. It writes 240 × 160 WebP thumbnails
+directly into the deployment artifact under `gallery-thumbs/`. No preview
+images need to be committed. To reproduce this step after the SSG checks:
+
+```sh
+.venv/bin/python -m playwright install chromium
+.venv/bin/python docs-web/scripts/generate_gallery_thumbnails.py docs-web/target/dx/cosmol-viewer-docs-web/release/web/public
+```
 
 ## Homepage gallery
 

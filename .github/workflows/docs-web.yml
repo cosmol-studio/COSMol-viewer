@@ -67,7 +67,7 @@ jobs:
                   CARGO_TARGET_DIR: ${{ github.workspace }}/target/wasm
               run: |
                   wasm-pack build wasm --target web --dev --no-opt --out-dir pkg --out-name cosmol_viewer_wasm --locked
-                  npm install --prefix wasm/pkg --no-save --ignore-scripts --no-audit --no-fund --package-lock=false @cosmol-studio/cosmolkit@0.6.6-rc.1
+                  npm install --prefix wasm/pkg --no-save --ignore-scripts --no-audit --no-fund --package-lock=false @cosmol-studio/cosmolkit@0.6.6-rc.6
 
             - name: Generate Python API type declarations
               run: |
@@ -108,6 +108,11 @@ jobs:
                   public_dir="docs-web/target/dx/cosmol-viewer-docs-web/release/web/public"
                   .venv/bin/python docs-web/scripts/prepare_deployment.py "$public_dir" docs/build/html
                   .venv/bin/python docs-web/scripts/check_ssg_output.py "$public_dir"
+
+            - name: Render gallery thumbnails into the Pages artifact
+              run: |
+                  .venv/bin/python -m playwright install --with-deps chromium
+                  .venv/bin/python docs-web/scripts/generate_gallery_thumbnails.py docs-web/target/dx/cosmol-viewer-docs-web/release/web/public
 
             - name: Upload Cloudflare Pages artifact
               uses: actions/upload-artifact@v4

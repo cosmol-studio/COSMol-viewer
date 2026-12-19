@@ -1,4 +1,4 @@
-"""Serve documentation article routes as static HTML and keep the live homepage."""
+"""Serve documentation article routes as static HTML and keep the live homepage and gallery."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ CLIENT_MODULE = re.compile(
 def strip_client_runtime(public: Path) -> int:
     changed = 0
     for page in public.rglob("*.html"):
-        if page == public / "index.html" or not page.is_file():
+        if page in (public / "index.html", public / "gallery.html") or not page.is_file():
             continue
         source = page.read_text(encoding="utf-8")
         result = HYDRATION_SCRIPT.sub("", source)

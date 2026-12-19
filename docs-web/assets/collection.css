@@ -1,0 +1,52 @@
+﻿.collection {max-width:1260px;margin:auto;padding:110px 32px 64px;color:#eef5ff}
+.collection header,.collection-info,.collection-sources,.collection-controls {display:flex;align-items:center;justify-content:space-between;gap:16px}
+.collection header {margin-bottom:22px}
+.collection h1,.collection h2,.collection p {margin:0}
+.collection h1 {font-size:clamp(32px,4vw,46px);letter-spacing:-.04em}
+.collection p {color:#a6b7cd;font-size:14px;line-height:1.6}
+.collection-grid {display:grid;grid-template-columns:minmax(0,1fr) 278px;gap:18px;--stage:clamp(400px,min(50vw,62vh),690px)}
+.collection-view {height:var(--stage);position:relative;overflow:hidden;border-radius:16px;background:#021529;isolation:isolate}
+.collection-view:fullscreen {width:100vw;height:100vh;border-radius:0}
+.collection-view canvas,.collection-preview,.collection-preview img {display:block;width:100%;height:100%;touch-action:none}
+.collection-view canvas {cursor:grab}
+.collection-view canvas:active {cursor:grabbing}
+.collection-preview {position:absolute;inset:0;overflow:hidden;background:#0a1b30;pointer-events:none}
+.collection-preview img {object-fit:cover;filter:blur(clamp(16px,2.5vw,32px));transform:scale(1.15);opacity:.64}
+.collection-preview span {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#081729e6;color:white;padding:10px 16px;border-radius:12px}
+.collection button,.collection-sources a {cursor:pointer;color:inherit;font:inherit;border:1px solid transparent;background:none;border-radius:9px}
+.collection-controls {position:absolute;bottom:15px;left:50%;transform:translateX(-50%);background:#081526ed;border:1px solid #ffffff26;padding:5px;border-radius:14px;gap:3px}
+.collection-controls button {font-size:19px;min-width:38px;height:36px;white-space:nowrap}
+.collection-controls #collection-play {font-size:14px}
+.collection-controls span {padding:0 12px;font:13px ui-monospace,monospace;white-space:nowrap}
+.collection button:hover,.collection-sources a:hover {background:#203854;color:white}
+.collection :focus-visible {outline:2px solid #79ceff;outline-offset:-3px}
+.collection-rail {height:var(--stage);display:flex;flex-direction:column;gap:6px;overflow:auto;scrollbar-width:thin;scrollbar-color:#304966 transparent;overscroll-behavior:contain}
+.collection-rail button {display:flex;gap:13px;align-items:center;text-align:left;padding:7px;font-size:14px;font-weight:550;color:#bbcade;flex:none;margin-right:6px}
+.collection-rail img {flex:none;object-fit:cover;border-radius:6px;background:#112134}
+.collection-rail button[aria-current=true] {border-color:#508dd4;background:#132c48;color:white}
+.collection-info {margin-top:24px;align-items:flex-start}
+.collection h2 {font-size:23px;letter-spacing:-.02em;margin-bottom:6px}
+.collection-sources {gap:10px;flex-wrap:wrap}
+.collection-sources a {padding:10px 14px;border-color:#34516f;color:#94caff;font-size:14px;white-space:nowrap}
+@media(max-width:800px) {
+ .collection {padding:92px 16px 42px}
+ .collection-grid {grid-template-columns:minmax(0,1fr);--stage:clamp(270px,76vw,480px);gap:12px}
+ .collection-rail {height:auto;flex-direction:row;padding-bottom:5px}
+ .collection-rail button {flex-direction:column;width:124px;font-size:12px;gap:7px;text-align:center;margin:0}
+ .collection-rail img {width:108px;height:72px}
+ .collection-info {flex-direction:column;margin-top:14px}
+ .collection header {align-items:start;flex-direction:column;gap:4px;margin-bottom:14px}
+ .collection-view:not(:fullscreen) {height:auto}
+ .collection-view:not(:fullscreen) canvas {height:var(--stage)}
+ .collection-view:not(:fullscreen) .collection-preview {height:var(--stage)}
+ .collection-view:not(:fullscreen) .collection-controls {
+    position:static;transform:none;justify-content:center;border:0;border-radius:0;padding:7px
+ }
+}
+.collection-controls #collection-hd {font-size:13px;font-weight:700;letter-spacing:.04em}
+.collection-controls #collection-hd[aria-pressed=true] {background:#a6d8ff;color:#071426}
+.collection-controls #collection-hd:disabled {opacity:.5;cursor:wait}
+.collection-panels {display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.collection-panels button {padding:8px 12px;border-color:#34516f;color:#bad2ed;font-size:13px}
+.collection-panels button[aria-pressed=true] {background:#a6d8ff;color:#071426}
+@media(max-width:480px) {.collection-panels button {padding:8px 6px;font-size:12px}}

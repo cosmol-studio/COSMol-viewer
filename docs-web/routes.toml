@@ -12,6 +12,14 @@ status = "ready"
 indexable = true
 
 [[pages]]
+component = "Gallery"
+path = "/gallery"
+binding = "common"
+topic = "gallery"
+status = "ready"
+indexable = true
+
+[[pages]]
 component = "Python"
 path = "/python"
 binding = "python"

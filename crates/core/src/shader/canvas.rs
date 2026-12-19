@@ -1278,9 +1278,9 @@ impl Shader {
         }
         self.instance_groups = Some(instance_groups);
 
-        if let Some(lighting) = scene.camera_lights.as_ref() {
-            self.camera_lighting = lighting.clone();
-        }
+        // A scene without explicit lights owns the default lighting, even
+        // when the renderer was previously used for a flat-lit scene.
+        self.camera_lighting = scene.camera_lights.clone().unwrap_or_default();
     }
 
     fn collect_geometry(&mut self, scene: &Scene) -> InstanceGroups {

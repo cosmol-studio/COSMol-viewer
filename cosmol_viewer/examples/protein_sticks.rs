@@ -1,10 +1,9 @@
 use cosmol_viewer::styles::Stick;
-use cosmol_viewer::{ImageRenderer, Scene, Viewer, select};
+use cosmol_viewer::{Scene, select};
 use cosmolkit as ck;
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    cosmol_viewer_core::register_render();
-    let protein = ck::Protein::from_mmcif(include_str!("6fi1.cif"))?;
+pub fn build_scene(cif: &str) -> Result<Scene, Box<dyn std::error::Error>> {
+    let protein = ck::Protein::from_mmcif(cif)?;
     let atoms = select(&protein).atoms();
     let ids = (10..15).map(ck::BioResidueId::new).collect::<Vec<_>>();
     let highlighted = atoms.clone().residue_ids(&ids).sidechain();
@@ -18,6 +17,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     scene.recenter_on(&protein)?;
     scene.set_scale(0.2);
     scene.set_background_color("#021529");
+    Ok(scene)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    use cosmol_viewer::{ImageRenderer, Viewer};
+    cosmol_viewer_core::register_render();
+    let scene = build_scene(include_str!("6fi1.cif"))?;
     ImageRenderer::save_png(
         &scene,
         concat!(env!("CARGO_MANIFEST_DIR"), "/protein_sticks.png"),

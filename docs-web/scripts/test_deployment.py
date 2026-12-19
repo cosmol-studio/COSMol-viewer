@@ -78,7 +78,8 @@ class DeploymentTests(unittest.TestCase):
         for route in ROUTES:
             self.page(f"{route}/index.html", route, runtime=True)
         self.assertEqual(flatten_html_routes(self.public), len(ROUTES))
-        self.assertEqual(strip_client_runtime(self.public), len(ROUTES))
+        self.assertEqual(strip_client_runtime(self.public), len(ROUTES) - 1)
+        self.assertIn("cosmol-viewer-docs-web.js", (self.public / "gallery.html").read_text(encoding="utf-8"))
         docs_web = Path(__file__).resolve().parents[1]
         (self.public / "social-card.png").write_bytes(PNG_HEADER)
         for name in ("404.html",):
@@ -103,7 +104,7 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(flatten_html_routes(self.public), 0)
         self.assertEqual(strip_client_runtime(self.public), 0)
 
-    def test_client_bundle_loads_on_homepage_only(self):
+    def test_client_bundle_removed_from_articles(self):
         assets = self.public / "assets"
         assets.mkdir()
         files = ["cosmol-viewer-docs-web-dxh123.js", "cosmol-viewer-docs-web_bg-dxh456.wasm",

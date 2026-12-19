@@ -1,20 +1,14 @@
 //! Draw four representations of one protein segment and assemble them into a PNG.
 
 use cosmol_viewer::{
-    Cartoon, ImageRenderer, Multishadow, Scene, Silhouettes, Viewer, select,
+    Cartoon, Multishadow, Scene, Silhouettes, select,
     styles::{Sphere, Stick},
     utils::Color,
 };
 use cosmolkit::{BioResidueId, Element, Protein};
-use image::{DynamicImage, Rgb, RgbImage, imageops};
-use std::path::Path;
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    cosmol_viewer_core::register_render();
-
-    let package = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let structure = package.join("../docs-web/data/showcase/1db1-receptor.pdb");
-    let protein = Protein::read(&structure)?;
+pub fn build_panels(pdb: &str) -> Result<[Scene; 4], Box<dyn std::error::Error>> {
+    let protein = Protein::from_pdb(pdb)?;
     let source = select(&protein);
     let (residues, atoms) = (source.residues(), source.atoms());
 
@@ -51,36 +45,51 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let blue = "#009ED6";
     let beads = Sphere::default().scale(0.62).color(blue);
-    let (width, height, gap) = (680, 620, 16);
-    let mut figure = RgbImage::from_pixel(4 * width + 3 * gap, height, Rgb([255; 3]));
-    let mut draw_panel = |scene: &Scene, index: u32| -> Result<(), String> {
-        let rendered = ImageRenderer::render(scene, width, height)?;
-        let panel = DynamicImage::ImageRgba8(rendered).into_rgb8();
-        imageops::replace(&mut figure, &panel, i64::from(index * (width + gap)), 0);
-        Ok(())
-    };
-
     scene.set(
         "detail",
         (atoms.clone().filter_ids(&sparse_ca_ids), beads.clone()),
     )?;
-    draw_panel(&scene, 0)?;
+    let sparse = scene.clone();
     scene.set("detail", (atoms.filter_ids(&ca_ids), beads))?;
-    draw_panel(&scene, 1)?;
+    let all_ca = scene.clone();
     scene.set("detail", (heavy_atoms, Stick::default().color(blue)))?;
-    draw_panel(&scene, 2)?;
+    let sticks = scene.clone();
     // Complementary selections reuse the same complete-chain Cartoon mesh.
     scene.set("context", (residues.difference(&segment)?, white))?;
     scene.set(
         "detail",
         (segment, Cartoon::default().color(blue).roughness(0.85)),
     )?;
-    draw_panel(&scene, 3)?;
+    Ok([sparse, all_ca, sticks, scene])
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    use cosmol_viewer::{ImageRenderer, Viewer};
+    use image::{DynamicImage, Rgb, RgbImage, imageops};
+    use std::path::Path;
+
+    cosmol_viewer_core::register_render();
+    let package = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let structure = package.join("../docs-web/data/showcase/1db1-receptor.pdb");
+    let panels = build_panels(&std::fs::read_to_string(structure)?)?;
+    let (width, height, gap) = (680, 620, 16);
+    let mut figure = RgbImage::from_pixel(4 * width + 3 * gap, height, Rgb([255; 3]));
+    for (index, scene) in panels.iter().enumerate() {
+        let rendered = ImageRenderer::render(scene, width, height)?;
+        let panel = DynamicImage::ImageRgba8(rendered).into_rgb8();
+        imageops::replace(
+            &mut figure,
+            &panel,
+            i64::from(index as u32 * (width + gap)),
+            0,
+        );
+    }
 
     let output = package.join("protein_representation_panels_rust.png");
     figure.save(&output)?;
     println!("Saved {}", output.display());
 
-    Viewer::show(&scene, width as f32, height as f32)?.keep_alive()?;
+    Viewer::show(&panels[3], width as f32, height as f32)?.keep_alive()?;
     Ok(())
 }

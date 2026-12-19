@@ -1,4 +1,6 @@
 mod home;
+mod collection;
+pub(crate) use collection::Gallery;
 mod python;
 pub(crate) mod showcase;
 

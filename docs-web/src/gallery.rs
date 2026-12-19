@@ -271,19 +271,20 @@ impl Timeline {
         if let Some(scene) = self.frames.get(&key) {
             return Ok(scene.clone());
         }
-        self.molecule
-            .set_3d_coordinates_(self.sequences[self.series][frame].clone())
+        let molecule = self
+            .molecule
+            .with_3d_coordinates(self.sequences[self.series][frame].clone())
             .map_err(error)?;
         self.scene
             .set(
                 "conformer",
                 (
-                    &self.molecule,
+                    &molecule,
                     BallAndStick::default().silhouettes("#91ACC9", 1.0),
                 ),
             )
             .map_err(error)?;
-        self.scene.recenter_on(&self.molecule).map_err(error)?;
+        self.scene.recenter_on(&molecule).map_err(error)?;
         self.frames.insert(key, self.scene.clone());
         Ok(self.scene.clone())
     }
@@ -552,7 +553,7 @@ impl eframe::App for EmbeddedViewer {
     }
 }
 
-struct Runner(WebRunner);
+pub(crate) struct Runner(WebRunner);
 
 impl Drop for Runner {
     fn drop(&mut self) {
@@ -593,45 +594,8 @@ impl Viewer {
             Scenes::Conformer(timeline) => Some(timeline.clone()),
             _ => None,
         };
-        let host_canvas = canvas.clone();
-        let runner = Runner(WebRunner::new());
-        let (transport, renderer) = pair();
-        let app_transport = transport.clone();
-        let window = web_sys::window().unwrap();
-        let scroll = (window.scroll_x()?, window.scroll_y()?);
-        runner
-            .0
-            .start(
-                canvas.clone(),
-                WebOptions::default(),
-                Box::new(move |cc| {
-                    let mut app = App::new(cc, &scene, RustLogger);
-                    app.attach_transport(renderer);
-                    Ok(Box::new(EmbeddedViewer {
-                        app,
-                        canvas: host_canvas,
-                        startup_scroll: Some(scroll),
-                        timeline,
-                        frame_number,
-                        status,
-                        transport: app_transport,
-                    }))
-                }),
-            )
-            .await?;
-
-        // eframe creates an autofocus input for IME. These viewers accept only pointer input.
-        let inputs = document().query_selector_all("body > input[autofocus]")?;
-        for index in 0..inputs.length() {
-            if let Some(input) = inputs
-                .item(index)
-                .and_then(|node| node.dyn_into::<HtmlInputElement>().ok())
-            {
-                input.remove_attribute("autofocus")?;
-                input.blur().ok();
-            }
-        }
-
+        let (runner, transport) =
+            mount(canvas.clone(), scene, timeline, frame_number, status, None).await?;
         Ok(Self {
             _runner: runner,
             canvas,
@@ -755,4 +719,66 @@ impl Drop for FullscreenPanel {
             self.changed.as_ref().unchecked_ref(),
         );
     }
+}
+
+async fn mount(
+    canvas: HtmlCanvasElement,
+    scene: Scene,
+    timeline: Option<Rc<RefCell<Timeline>>>,
+    frame_number: Signal<usize>,
+    status: Signal<ViewerStatus>,
+    quality: Option<cosmol_viewer::RenderOptions>,
+) -> Result<(Runner, ViewerTransport), JsValue> {
+    let host_canvas = canvas.clone();
+    let runner = Runner(WebRunner::new());
+    let (transport, renderer) = pair();
+    let app_transport = transport.clone();
+    let window = web_sys::window().unwrap();
+    let scroll = (window.scroll_x()?, window.scroll_y()?);
+    runner
+        .0
+        .start(
+            canvas.clone(),
+            WebOptions::default(),
+            Box::new(move |cc| {
+                let mut app = App::new(cc, &scene, RustLogger);
+                if let Some(options) = quality {
+                    app.set_render_options(options)?;
+                }
+                app.attach_transport(renderer);
+                Ok(Box::new(EmbeddedViewer {
+                    app,
+                    canvas: host_canvas,
+                    startup_scroll: Some(scroll),
+                    timeline,
+                    frame_number,
+                    status,
+                    transport: app_transport,
+                }))
+            }),
+        )
+        .await?;
+
+    // eframe creates an autofocus input for IME. These viewers accept only pointer input.
+    let inputs = document().query_selector_all("body > input[autofocus]")?;
+    for index in 0..inputs.length() {
+        if let Some(input) = inputs
+            .item(index)
+            .and_then(|node| node.dyn_into::<HtmlInputElement>().ok())
+        {
+            input.remove_attribute("autofocus")?;
+            input.blur().ok();
+        }
+    }
+
+    Ok((runner, transport))
+}
+
+pub(crate) async fn mount_collection(
+    canvas: HtmlCanvasElement,
+    scene: Scene,
+    status: Signal<ViewerStatus>,
+    options: cosmol_viewer::RenderOptions,
+) -> Result<(Runner, ViewerTransport), JsValue> {
+    mount(canvas, scene, None, Signal::new(0), status, Some(options)).await
 }

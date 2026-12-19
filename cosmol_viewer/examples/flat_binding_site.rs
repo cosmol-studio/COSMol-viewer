@@ -1,18 +1,11 @@
 //! Render the 1IEP binding site with flat colors, silhouettes, and depth cueing.
 
-use cosmol_viewer::{
-    Cartoon, ImageRenderer, MoleculeColors, Scene, Viewer, styles::Stick, utils::Color,
-};
+use cosmol_viewer::{Cartoon, MoleculeColors, Scene, styles::Stick, utils::Color};
 use cosmolkit::{Protein, SdfRecordStream};
-use std::{fs::File, io::BufReader, path::Path};
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    cosmol_viewer_core::register_render();
-
-    let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs-web/data/showcase");
-    let protein = Protein::read(&assets.join("1iep-receptor.pdb"))?;
-    // The first SDF record is the crystallographic ligand.
-    let poses = BufReader::new(File::open(assets.join("imatinib-poses.sdf"))?);
+pub fn build_scene(pdb: &str, sdf: &str) -> Result<Scene, Box<dyn std::error::Error>> {
+    let protein = Protein::from_pdb(pdb)?;
+    let poses = sdf.as_bytes();
     let crystal = SdfRecordStream::new(poses)
         .next()
         .ok_or("Missing the 1IEP crystal ligand")??;
@@ -38,7 +31,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     scene.set_background_color("#FFFFFF");
     scene.set_lighting(1.0, 0.0, 0.0, 1.0, Color::from([255; 3]).0);
     scene.set_depth_cue(true);
+    Ok(scene)
+}
 
+#[cfg(not(target_arch = "wasm32"))]
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    use cosmol_viewer::{ImageRenderer, Viewer};
+    cosmol_viewer_core::register_render();
+    let scene = build_scene(
+        include_str!("../../docs-web/data/showcase/1iep-receptor.pdb"),
+        include_str!("../../docs-web/data/showcase/imatinib-poses.sdf"),
+    )?;
     ImageRenderer::save_png(&scene, "flat_binding_site.png", 1400, 840)?;
     Viewer::show(&scene, 1000.0, 600.0)?.keep_alive()?;
     Ok(())

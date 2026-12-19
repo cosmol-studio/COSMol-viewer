@@ -240,6 +240,7 @@ def check(public, channel):
                 expect(page.get_by_role("heading", level=1)).to_have_text("COSMol Viewer")
                 intro = page.get_by_role("region", name="Documentation overview")
                 expect(intro.locator("canvas")).to_have_count(1)
+                expect(intro.locator("#hero-panel").get_by_role("link", name="Explore gallery")).to_have_attribute("href", "/gallery")
                 expect(page.locator("#applications article canvas")).to_have_count(4)
                 expect(intro.get_by_role("link", name="Python quick start")).to_have_attribute("href", "/python/quickstart")
                 expect(intro.get_by_role("link", name="JavaScript quick start")).to_have_attribute("href", "/javascript/quickstart")

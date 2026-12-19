@@ -53,7 +53,6 @@ test("viewer quality options preserve defaults, dimensions, line width, alpha an
                 const deadline=promise=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error("quality screenshot timeout")),10000))]);
                 const scene=cv.Scene.new();
                 scene.setBackgroundColor(new Uint8Array([0,0,0]));
-                scene.setLighting(1,0,0,1,new Uint8Array([255,255,255]));
                 scene.setCameraView(17,11,0,8,new Float32Array(3),38);
                 scene.add(cv.Sphere.new(new Float32Array(3),1).color(new Uint8Array([255,255,255])));
                 scene.setSilhouettes(true,new Uint8Array([255,0,255]),3,1);
@@ -84,7 +83,20 @@ test("viewer quality options preserve defaults, dimensions, line width, alpha an
                     }
                     return {partial,width};
                 }
+                // Compare the same geometry on a fresh viewer and after a flat scene.
+                const shaded=await capture();
+                const defaultScene=scene.cloneScene();
+                scene.setLighting(1,0,0,1,new Uint8Array([255,255,255]));
+                await viewer.render(scene);
                 const original=await capture();
+                check(!equal(shaded,original),"flat lighting did not change the sphere");
+                await viewer.render(defaultScene);
+                check(equal(shaded,await capture()),"render inherited the previous scene's lighting");
+                viewer.update(scene);
+                check(equal(original,await capture()),"update lost explicit lighting");
+                viewer.update(defaultScene);
+                check(equal(shaded,await capture()),"update inherited the previous scene's lighting");
+                defaultScene.free();
                 scene.setOrthographic(true, 6);
                 await viewer.render(scene);
                 const ortho=await capture();

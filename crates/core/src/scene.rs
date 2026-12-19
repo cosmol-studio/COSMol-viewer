@@ -660,7 +660,7 @@ impl Interpolatable for Scene {
             scale: self.scale * (1.0 - t) + other.scale * t,
             viewport: self.viewport,
             scene_center: [scene_center.x, scene_center.y, scene_center.z],
-            camera_lights: None,
+            camera_lights: self.camera_lights.clone(),
             molecule_palette: self.molecule_palette.clone(),
         }
     }
@@ -834,7 +834,20 @@ impl Animation {
 
 #[cfg(test)]
 mod animation_tests {
-    use super::Animation;
+    use super::{Animation, Scene};
+    use crate::utils::{Interpolatable, RustLogger};
+
+    #[test]
+    fn interpolated_frames_keep_the_source_lighting_until_the_next_keyframe() {
+        let mut flat = Scene::new();
+        flat.set_lighting(1., 0., 0., 1., glam::Vec3::ONE);
+        let default = Scene::new();
+        let mid = flat.interpolate(&default, 0.5, RustLogger);
+        let lights = mid.camera_lights.unwrap();
+        assert_eq!(lights.ambient.intensity, 1.);
+        assert_eq!(lights.directionals.unwrap().diffuse, 0.);
+        assert!(default.interpolate(&flat, 0.5, RustLogger).camera_lights.is_none());
+    }
 
     #[test]
     fn set_playback_options_updates_animation_state() {

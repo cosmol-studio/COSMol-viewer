@@ -92,6 +92,10 @@ def prepare(public, sphinx):
         shutil.copyfile(sphinx / "objects.inv", namespace / "objects.inv")
     for name in ("robots.txt", "1d047fb8-319c-41ca-8fa0-3955d72ece0f.txt"):
         shutil.copyfile(sphinx / name, public / name)
+    structures = public / "gallery-data"
+    structures.mkdir(exist_ok=True)
+    for name in ("6fi1.cif", "6fi1_ligand.sdf"):
+        shutil.copyfile(docs_web.parent / "cosmol_viewer/examples" / name, structures / name)
     write_route_assets(public)
     print(f"Generated sitemap with {write_sitemap(public)} pages")
 

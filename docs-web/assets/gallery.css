@@ -20,6 +20,26 @@
 }
 .docs-intro-live .docs-intro-actions { gap: 12px; }
 .hero-demo { margin: 0; min-width: 0; }
+.hero-gallery-link {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    border: 1px solid #52749b;
+    border-radius: 9px;
+    background: #09192eed;
+    color: #c1deff;
+    font-size: 14px;
+    font-weight: 600;
+}
+.hero-gallery-link:hover, .hero-gallery-link:focus-visible {
+    color: white;
+    background: #193858;
+    border-color: var(--example-accent);
+}
 .hero-structure.live-panel {
     border-color: #314866;
     background: radial-gradient(ellipse at 52% 46%, #203956, #0d1a2c 66%, #0a1524 100%);

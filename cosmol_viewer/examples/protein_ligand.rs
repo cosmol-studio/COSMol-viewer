@@ -1,11 +1,9 @@
-use cosmol_viewer::{BallAndStick, Cartoon, ImageRenderer, Scene, Viewer};
+use cosmol_viewer::{BallAndStick, Cartoon, Scene};
 use cosmolkit as ck;
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    cosmol_viewer_core::register_render();
-
-    let prot = ck::Protein::from_mmcif(include_str!("6fi1.cif"))?;
-    let ligand = ck::Molecule::from_sdf(include_str!("6fi1_ligand.sdf"))?;
+pub fn build_scene(cif: &str, sdf: &str) -> Result<Scene, Box<dyn std::error::Error>> {
+    let prot = ck::Protein::from_mmcif(cif)?;
+    let ligand = ck::Molecule::from_sdf(sdf)?;
 
     let mut scene = Scene::new();
     scene.set("prot", (&prot, Cartoon::default().rainbow_residues()))?;
@@ -15,7 +13,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     scene.recenter_on(&ligand)?;
     scene.set_background_color("#021529");
+    Ok(scene)
+}
 
+#[cfg(not(target_arch = "wasm32"))]
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    use cosmol_viewer::{ImageRenderer, Viewer};
+    cosmol_viewer_core::register_render();
+    let scene = build_scene(include_str!("6fi1.cif"), include_str!("6fi1_ligand.sdf"))?;
     ImageRenderer::save_png(&scene, "protein_ligand.png", 1200, 900)?;
 
     let viewer = Viewer::show(&scene, 800.0, 500.0)?;

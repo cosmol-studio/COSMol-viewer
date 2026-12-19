@@ -33,6 +33,17 @@ matching version section and release footer.
 
 ## [Unreleased]
 
+## [0.6.6-rc.6] - 2026-12-19
+
+### Fixed
+
+- Restore default lighting when switching to a scene without custom lights.
+  Interpolated frames retain the source frame's lighting.
+
+### Changed
+
+- Align Rust, npm and Python with COSMolKit 0.6.6 RC6 for binary transfers.
+
 ### Added
 
 - Add orthographic projection for interactive viewers and image export, with
