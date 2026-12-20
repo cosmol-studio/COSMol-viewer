@@ -41,9 +41,10 @@ matching version section and release footer.
   and optional SMAA in Rust, Python and JavaScript.
 - Use orthographic projection in interactive views and exported images, with
   automatic framing or an explicit vertical span.
-- Explore live scenes in the documentation gallery and open their source
-  examples on GitHub. The protein representation examples now save each
-  panel separately alongside the composite image.
+- Explore live scenes in the [Gallery](https://viewer.cosmol.org/gallery)
+  and open their source examples on GitHub.
+- The protein representation examples now save each panel separately
+  alongside the composite image.
 
 ### Changed
 
