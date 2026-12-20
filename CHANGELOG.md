@@ -33,8 +33,27 @@ matching version section and release footer.
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-12-20
+
+### Added
+
+- Control interactive rendering quality with independent 1–4× render scaling
+  and optional SMAA in Rust, Python and JavaScript.
+- Use orthographic projection in interactive views and exported images, with
+  automatic framing or an explicit vertical span.
+- Explore live scenes in the documentation gallery and open their source
+  examples on GitHub. The protein representation examples now save each
+  panel separately alongside the composite image.
+
+### Changed
+
+- Align Rust, Python and npm dependencies with COSMolKit 0.6.6 for binary
+  transfers.
+
 ### Fixed
 
+- Restore default lighting when switching to a scene without custom lights.
+  Interpolated frames retain the source frame's lighting.
 - Stabilize silhouette thickness as flat molecules rotate by fitting the depth
   range to the padded scene bounding sphere. This can reduce excess internal
   outlines in face-on views without changing the requested outline width.
