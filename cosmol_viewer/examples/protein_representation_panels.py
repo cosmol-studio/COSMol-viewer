@@ -1,4 +1,4 @@
-"""Draw four representations of one protein segment and assemble the PNG with Pillow."""
+"""Save four protein representations as individual PNGs and a combined figure."""
 
 from io import BytesIO
 from pathlib import Path
@@ -39,20 +39,23 @@ scene.set("context", protein, white)
 blue = "#009ED6"
 beads = SphereStyle().scale(0.62).color(blue)
 panels = [
-    (atoms.filter_ids(ca_ids[::2]), beads),
-    (atoms.filter_ids(ca_ids), beads),
-    (heavy_atoms, StickStyle().color(blue)),
-    (segment, Cartoon().color(blue).roughness(0.85)),
+    ("alternate_ca", atoms.filter_ids(ca_ids[::2]), beads),
+    ("all_ca", atoms.filter_ids(ca_ids), beads),
+    ("sticks", heavy_atoms, StickStyle().color(blue)),
+    ("cartoon", segment, Cartoon().color(blue).roughness(0.85)),
 ]
 
 width, height, gap = 680, 620, 16
 figure = Image.new("RGB", (4 * width + 3 * gap, height), "white")
-for index, (selection, style) in enumerate(panels):
-    if index == 3:
+for index, (name, selection, style) in enumerate(panels):
+    if name == "cartoon":
         # The complementary selections reuse the same complete-chain Cartoon mesh.
         scene.set("context", residues.difference(segment), white)
     scene.set("detail", selection, style)
     png = scene.to_png(width=width, height=height)
+    path = package / f"protein_representation_panels_{name}.png"
+    path.write_bytes(png)
+    print(f"Saved {path}")
     with Image.open(BytesIO(png)) as panel:
         figure.paste(panel, (index * (width + gap), 0))
 

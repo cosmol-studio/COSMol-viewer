@@ -28,7 +28,9 @@ pub async fn build(
         return protein_representation_panels::build_panels(include_str!(
             "../../../data/showcase/1db1-receptor.pdb"
         ))
-        .map(Vec::from)
+        // The first view is also the offscreen gallery thumbnail. Keep the
+        // original four-panel export order in the standalone example.
+        .map(|[alternate_ca, all_ca, sticks, cartoon]| vec![sticks, alternate_ca, all_ca, cartoon])
         .map_err(|e| e.to_string());
     }
     match id {

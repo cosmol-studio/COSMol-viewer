@@ -1,4 +1,4 @@
-//! Draw four representations of one protein segment and assemble them into a PNG.
+//! Save four protein representations as individual PNGs and a combined figure.
 
 use cosmol_viewer::{
     Cartoon, Multishadow, Scene, Silhouettes, select,
@@ -73,11 +73,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let package = Path::new(env!("CARGO_MANIFEST_DIR"));
     let structure = package.join("../docs-web/data/showcase/1db1-receptor.pdb");
     let panels = build_panels(&std::fs::read_to_string(structure)?)?;
+    let names = ["alternate_ca", "all_ca", "sticks", "cartoon"];
     let (width, height, gap) = (680, 620, 16);
     let mut figure = RgbImage::from_pixel(4 * width + 3 * gap, height, Rgb([255; 3]));
     for (index, scene) in panels.iter().enumerate() {
         let rendered = ImageRenderer::render(scene, width, height)?;
         let panel = DynamicImage::ImageRgba8(rendered).into_rgb8();
+        let path = package.join(format!(
+            "protein_representation_panels_rust_{}.png",
+            names[index]
+        ));
+        panel.save(&path)?;
+        println!("Saved {}", path.display());
         imageops::replace(
             &mut figure,
             &panel,

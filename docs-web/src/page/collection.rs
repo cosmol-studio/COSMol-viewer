@@ -95,7 +95,7 @@ pub fn Gallery() -> Element {
             }
             if entry.id == "protein_representation_panels" {
                 div {class:"collection-panels", role:"group", aria_label:"Protein representation",
-                    for (n,label) in ["Alternate Cα", "All Cα", "Sticks", "Cartoon"].into_iter().enumerate() {
+                    for (n,label) in ["Sticks", "Alternate Cα", "All Cα", "Cartoon"].into_iter().enumerate() {
                         button {
                             aria_pressed: if panel()==n { "true" } else { "false" },
                             onclick:move |_| { playing.set(false); panel.set(n); },

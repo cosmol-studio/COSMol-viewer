@@ -47,6 +47,9 @@ def check(public: Path, channel=None):
             for index, key in enumerate(ids):
                 buttons.nth(index).click()
                 expect(canvas).to_have_attribute("data-example", key, timeout=90000)
+                if key == "protein_representation_panels":
+                    selected = page.locator('.collection-panels button[aria-pressed="true"]')
+                    expect(selected).to_have_text("Sticks")
                 expect(hd).to_have_attribute("aria-pressed", "true")
                 assert canvas.evaluate("c => c === window.originalCanvas && document.querySelectorAll('canvas').length === 1")
                 for ext in ("py", "rs"):
