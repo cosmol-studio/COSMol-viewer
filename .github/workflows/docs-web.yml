@@ -109,6 +109,11 @@ jobs:
                   .venv/bin/python docs-web/scripts/prepare_deployment.py "$public_dir" docs/build/html
                   .venv/bin/python docs-web/scripts/check_ssg_output.py "$public_dir"
 
+            - name: Install headless EGL runtime for Surfman
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgl1-mesa-dri
+
             - name: Render gallery thumbnails offscreen
               run: cargo run --locked -p gallery-thumbnails -- docs-web/target/dx/cosmol-viewer-docs-web/release/web/public
 
