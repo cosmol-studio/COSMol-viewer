@@ -28,6 +28,10 @@ All implementations share the same Rust rendering engine, ensuring consistent pe
 
 ## Gallery
 
+[**Explore the interactive gallery →**](https://viewer.cosmol.org/gallery)
+
+Rotate molecules, compare protein representations, and open the example code on GitHub.
+
 <p align="center">
   <img src="https://pub-0588ab5197fd48f28b5c91f067adf8f4.r2.dev/image/flat_binding_site.png" alt="3D conformer rendering from COSMolKit" width="45%" />
   <img src="https://pub-0588ab5197fd48f28b5c91f067adf8f4.r2.dev/image/protein_representation_panels_alternate_ca.png" alt="Stick molecule rendering" width="45%" />

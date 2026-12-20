@@ -1,5 +1,8 @@
 # JavaScript / WASM bindings
 
+[Explore the interactive gallery](https://viewer.cosmol.org/gallery) to try
+COSMol Viewer in your browser without installing anything.
+
 Before running the commands below, complete the [WASM build and npm package preparation](DEV.md).
 
 Rust declarations own JS names, signatures, documentation and ownership.

@@ -2,6 +2,9 @@
 A high-performance molecular viewer for Python and Rust, powered by a unified Rust core.
 It supports both in-notebook visualization and native desktop rendering, with smooth playback for scientific animations.
 
+[Explore the interactive gallery](https://viewer.cosmol.org/gallery) to try the
+examples in your browser and open their source code on GitHub.
+
 Binding developers: see [DEV.md](DEV.md) for the official PyO3 type extraction
 workflow and [BINDING_CONTRACT.md](BINDING_CONTRACT.md) for extension rules.
 
