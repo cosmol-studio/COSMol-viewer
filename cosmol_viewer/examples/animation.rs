@@ -51,7 +51,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // Submit all frames at once; Viewer controls playback
-    let viewer = Viewer::play(animation, 800.0, 500.0)?;
+    let viewer = Viewer::play(animation, 800.0, 600.0)?;
     viewer.show_fps(true);
     viewer.show_camera_parameters(true);
     viewer.keep_alive()?;

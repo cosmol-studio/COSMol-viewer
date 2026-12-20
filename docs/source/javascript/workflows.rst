@@ -156,6 +156,9 @@ during camera zoom and adjusts physical pixels to the display scale.
    scene.setSilhouettes(true, new Uint8Array([80, 80, 80]), 1, 0.03);
    viewer.update(scene);
 
+The clipping range automatically fits a padded bounding sphere so that
+rotating a flat molecule does not collapse the depth threshold.
+
 Set a display's silhouettes through its style using the same width units.
 An explicit display setting takes precedence over the scene default, and a
 width of zero disables the display's silhouettes.

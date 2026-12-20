@@ -74,7 +74,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let structure = package.join("../docs-web/data/showcase/1db1-receptor.pdb");
     let panels = build_panels(&std::fs::read_to_string(structure)?)?;
     let names = ["alternate_ca", "all_ca", "sticks", "cartoon"];
-    let (width, height, gap) = (680, 620, 16);
+    let (width, height, gap) = (1200, 900, 16);
     let mut figure = RgbImage::from_pixel(4 * width + 3 * gap, height, Rgb([255; 3]));
     for (index, scene) in panels.iter().enumerate() {
         let rendered = ImageRenderer::render(scene, width, height)?;
@@ -97,6 +97,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     figure.save(&output)?;
     println!("Saved {}", output.display());
 
-    Viewer::show(&panels[3], width as f32, height as f32)?.keep_alive()?;
+    Viewer::show(&panels[3], 800.0, 600.0)?.keep_alive()?;
     Ok(())
 }

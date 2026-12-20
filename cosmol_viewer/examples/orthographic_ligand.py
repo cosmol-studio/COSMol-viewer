@@ -27,6 +27,6 @@ scene.set("ligand", bonds.difference(axes), sticks.colors(colors))
 scene.set("torsions", axes, sticks.color("#7955AF"))
 
 output = examples.parent / "orthographic_ligand.png"
-options = ImageOptions(width=1280, height=1280, antialiasing=Antialiasing.supersampling(2))
+options = ImageOptions(width=1200, height=900, antialiasing=Antialiasing.supersampling(2))
 scene.save_image(output, options=options)
 print(f"Saved {output}")

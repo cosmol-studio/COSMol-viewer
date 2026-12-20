@@ -29,7 +29,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     scene.set("ligand", (&ligand, Stick::default()))?;
 
     let output = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let save = |scene: &Scene, name| ImageRenderer::save_png(scene, output.join(name), 1280, 800);
+    let save = |scene: &Scene, name| ImageRenderer::save_png(scene, output.join(name), 1200, 900);
     save(&scene, "scene_silhouettes_off.png")?;
 
     // A single scene setting draws edges for both the ribbon and the ligand.
@@ -46,6 +46,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     save(&scene, "scene_silhouettes_surface.png")?;
     println!("Saved three scene_silhouettes PNGs in {}", output.display());
 
-    Viewer::show(&scene, 800.0, 500.0)?.keep_alive()?;
+    Viewer::show(&scene, 800.0, 600.0)?.keep_alive()?;
     Ok(())
 }

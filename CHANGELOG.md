@@ -33,6 +33,12 @@ matching version section and release footer.
 
 ## [Unreleased]
 
+### Fixed
+
+- Stabilize silhouette thickness as flat molecules rotate by fitting the depth
+  range to the padded scene bounding sphere. This can reduce excess internal
+  outlines in face-on views without changing the requested outline width.
+
 ## [0.6.6-rc.6] - 2026-12-19
 
 ### Fixed

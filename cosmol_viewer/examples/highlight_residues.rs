@@ -36,7 +36,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ImageRenderer::save_png(&scene, output, 1200, 900)?;
     println!("Highlighted {} residues; saved {output}", highlighted.len());
 
-    let viewer = Viewer::show(&scene, 800.0, 500.0)?;
+    let viewer = Viewer::show(&scene, 800.0, 600.0)?;
     viewer.keep_alive()?;
     Ok(())
 }

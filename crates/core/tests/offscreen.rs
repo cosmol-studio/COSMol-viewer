@@ -446,14 +446,23 @@ fn silhouettes_follow_visible_geometry_across_all_draw_passes() {
     };
 
     let mut primitives = Scene::new();
+    primitives.set_lighting(1., 0., 0., 1., glam::Vec3::ONE);
+    primitives.set_background_color("#FFFFFF");
     primitives.set_silhouettes(Some(settings)).unwrap();
-    primitives.add(Sphere::new([-1.6, 0.0, 0.0], 1.0)).unwrap();
-    let sphere_edges = count_edges(&primitives);
-    assert!(sphere_edges > 32);
+    primitives.add(Sphere::new([-1.6, 0.0, 0.0], 1.0).color("#FFFFFF")).unwrap();
     primitives
-        .add(Stick::new([0.5, -1.2, 0.0], [2.5, 1.2, 0.0], 0.28))
+        .add(Stick::new([0.5, -1.2, 0.0], [2.5, 1.2, 0.0], 0.28).color("#FFFFFF"))
         .unwrap();
-    assert!(count_edges(&primitives) > sphere_edges + 32);
+    // Adding geometry changes the fitted depth span. Measure each side
+    // independently, including fractional coverage of the diagonal under MSAA.
+    let combined = ImageRenderer::render(&primitives, 240, 200).unwrap();
+    for side in [0..120, 120..240] {
+        let coverage: f32 = combined.enumerate_pixels()
+            .filter(|(x, _, _)| side.contains(x))
+            .map(|(_, _, p)| f32::from(p[0].saturating_sub(p[1])) / f32::from(ink[0] - ink[1]))
+            .sum();
+        assert!(coverage > 32., "only {coverage} outline pixels in {side:?}");
+    }
 
     let mut molecules = Scene::new();
     molecules.recenter_on(&protein).unwrap();
@@ -526,6 +535,33 @@ fn shape_silhouettes_override_the_scene_default_and_respect_occlusion() {
     scene.add(Sphere::new([-1.6, 0.0, 1.2], 1.4)).unwrap();
     let hidden = ImageRenderer::render(&scene, 240, 180).unwrap();
     assert_eq!(count(&hidden, red, 0..240), 0);
+}
+
+#[test]
+#[ignore = "requires an available OpenGL backend"]
+fn fitted_silhouettes_keep_flat_atom_outlines_stable_during_rotation() {
+    let mut scene = Scene::new();
+    scene.set_lighting(1., 0., 0., 1., glam::Vec3::ONE);
+    for x in [-4., 0., 4.] {
+        scene.add(Sphere::new([x, 0., 0.], 0.4).color("#FFFFFF")).unwrap();
+    }
+    let options = ImageOptions::new(600, 400).antialiasing(Antialiasing::None);
+    for orthographic in [false, true] {
+        scene.set_orthographic(orthographic, orthographic.then_some(8.)).unwrap();
+        for angle in [0., 5., 15., 45.] {
+            scene.set_camera_view(angle, 0., 0., 35., [0.; 3], 13.);
+            scene.set_silhouettes(Some(Silhouettes {
+                width: 3., ..Default::default()
+            })).unwrap();
+            let image = ImageRenderer::render_options(&scene, &options).unwrap();
+            // The central sphere stays on axis. Count both sides separately
+            // so extra dark pixels inside the curved atom cannot go unnoticed.
+            for side in [260..300, 300..340] {
+                let width = side.filter(|&x| image.get_pixel(x, 200)[0] < 128).count();
+                assert_eq!(width, 3, "angle={angle}, orthographic={orthographic}");
+            }
+        }
+    }
 }
 
 #[test]

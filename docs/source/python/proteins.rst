@@ -63,6 +63,9 @@ depth jump is a fraction of the scene's depth range.
    scene.set_silhouettes(color="#505050", width=1, depth_jump=0.03)
    scene.save_image("outlined-protein.png", width=1600, height=1200)
 
+The clipping range automatically fits a padded bounding sphere so that
+rotating a flat molecule does not collapse the depth threshold.
+
 Use ``Cartoon().silhouettes("#505050", 2)`` as the style for a single protein
 display. Surface styles support the same method.
 

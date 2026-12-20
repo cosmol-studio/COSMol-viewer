@@ -13,6 +13,7 @@ pub fn build_scene(cif: &str, sdf: &str) -> Result<Scene, Box<dyn std::error::Er
     )?;
     scene.recenter_on(&ligand)?;
     scene.set_background_color("#021529");
+    scene.set_camera_view(-72.0, -19.0, 13.0, 35.0, [0.0, 0.8, 0.0], 18.0);
     Ok(scene)
 }
 
@@ -23,7 +24,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let scene = build_scene(include_str!("6fi1.cif"), include_str!("6fi1_ligand.sdf"))?;
     ImageRenderer::save_png(&scene, "protein_ligand.png", 1200, 900)?;
 
-    let viewer = Viewer::show(&scene, 800.0, 500.0)?;
+    let viewer = Viewer::show(&scene, 800.0, 600.0)?;
 
     viewer.show_fps(true);
     viewer.show_camera_parameters(true);

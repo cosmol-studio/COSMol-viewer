@@ -21,5 +21,5 @@ scene.set_background_color("#021529")
 output = Path(__file__).resolve().parents[1] / "highlight_residues.png"
 scene.save_image(str(output), width=1200, height=900)
 print(f"Highlighted {len(highlighted)} residues; saved {output}")
-viewer = Viewer.show(scene, width=800, height=500)
+viewer = Viewer.show(scene, width=800, height=600)
 viewer.keep_alive()

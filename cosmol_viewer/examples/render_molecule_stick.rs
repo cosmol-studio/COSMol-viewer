@@ -8,7 +8,7 @@ pub fn build_scene(sdf: &str) -> Result<Scene, Box<dyn std::error::Error>> {
 
     scene.set("mol", (&mol, Stick::default().silhouettes("#050505", 4.0)))?;
     scene.recenter_on(&mol)?;
-    scene.set_camera_view(35.0, 20.0, 0.0, 32.0, [0.0, 0.0, 0.0], 18.0);
+    scene.set_camera_view(-65.0, 15.0, -25.0, 32.0, [0.0, 0.0, 0.0], 18.0);
     Ok(scene)
 }
 
@@ -19,7 +19,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let scene = build_scene(include_str!("6fi1_ligand.sdf"))?;
     ImageRenderer::save_png(&scene, "render_molecule_stick.png", 1200, 900)?;
 
-    let viewer = Viewer::show(&scene, 800.0, 500.0)?;
+    let viewer = Viewer::show(&scene, 800.0, 600.0)?;
 
     viewer.keep_alive()?;
 

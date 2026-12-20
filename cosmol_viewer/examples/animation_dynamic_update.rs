@@ -38,7 +38,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         time::{Duration, Instant},
     };
     cosmol_viewer_core::register_render();
-    let viewer = cosmol_viewer::Viewer::show(&frame(0.)?, 800., 500.)?;
+    let viewer = cosmol_viewer::Viewer::show(&frame(0.)?, 800., 600.)?;
     viewer.show_fps(true);
     let start = Instant::now();
     while viewer.is_open() {

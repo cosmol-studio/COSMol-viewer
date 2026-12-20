@@ -45,7 +45,7 @@ panels = [
     ("cartoon", segment, Cartoon().color(blue).roughness(0.85)),
 ]
 
-width, height, gap = 680, 620, 16
+width, height, gap = 1200, 900, 16
 figure = Image.new("RGB", (4 * width + 3 * gap, height), "white")
 for index, (name, selection, style) in enumerate(panels):
     if name == "cartoon":
@@ -63,4 +63,4 @@ output = package / "protein_representation_panels.png"
 figure.save(output)
 print(f"Saved {output}")
 
-Viewer.show(scene, width=width, height=height).keep_alive()
+Viewer.show(scene, width=800, height=600).keep_alive()

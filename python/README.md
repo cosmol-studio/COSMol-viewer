@@ -53,6 +53,15 @@ All implementations share the same Rust rendering engine, ensuring consistent pe
 **Why keep `update`?**
 - `update` is ideal for real-time simulations, MD runs, or streaming data where frames are not precomputed. It provides strict fidelity (no interpolation) and minimal latency.
 
+### How scenes retain COSMolKit data
+
+A scene keeps an imported COSMolKit snapshot while any display uses it.
+Replacing or removing the last such display releases the scene's reference.
+A failed replacement leaves it intact. Other scenes, selectors and selections
+keep their own references. `recenter_on` stores only the center.
+Once all references are released, passing the same COSMolKit object again
+imports its current data.
+
 ---
 
 # Usage
@@ -208,10 +217,3 @@ Please check out our documentation at [here](https://cosmol-studio.github.io/COS
 # Contact
 
 For any questions, issues, or suggestions, please contact [wjt@cosmol.org](mailto:wjt@cosmol.org) or open an issue in the repository. We will review and address them as promptly as possible.
-
-Scene source ownership follows its current content. Replacing or removing named
-content releases its imported source when no other content in that scene uses it.
-Selections and other scenes keep their own references; failed replacements leave
-ownership unchanged. `recenter_on` (JavaScript: `recenterOn`) stores only a center,
-not a lasting reference to the source. Once all owners release an import, passing
-the CK object again imports its current data.

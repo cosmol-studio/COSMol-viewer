@@ -20,16 +20,16 @@ scene.set("protein", protein, Cartoon().color("#FFFFFF").roughness(0.85))
 scene.set("ligand", ligand, StickStyle())
 
 output = examples.parent
-scene.save_image(output / "scene_silhouettes_off.png", width=1280, height=800)
+scene.save_image(output / "scene_silhouettes_off.png", width=1200, height=900)
 
 # A single scene setting draws edges for both the ribbon and the ligand.
 scene.set_silhouettes(color="#505050", width=4)
-scene.save_image(output / "scene_silhouettes_on.png", width=1280, height=800)
+scene.save_image(output / "scene_silhouettes_on.png", width=1200, height=900)
 
 # The ribbon and ligand outlines remain visible through the surface.
 shell = Surface().color("#A9CBE2").opacity(0.30)
 scene.set("surface", select(protein).atoms(), shell)
-scene.save_image(output / "scene_silhouettes_surface.png", width=1280, height=800)
+scene.save_image(output / "scene_silhouettes_surface.png", width=1200, height=900)
 print(f"Saved three scene_silhouettes PNGs in {output}")
 
-Viewer.show(scene, width=800, height=500).keep_alive()
+Viewer.show(scene, width=800, height=600).keep_alive()

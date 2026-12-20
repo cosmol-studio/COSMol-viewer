@@ -29,13 +29,13 @@ All implementations share the same Rust rendering engine, ensuring consistent pe
 ## Gallery
 
 <p align="center">
-  <img src="https://pub-0588ab5197fd48f28b5c91f067adf8f4.r2.dev/image/render_3d_conformer_from_cosmolkit.png" alt="3D conformer rendering from COSMolKit" width="45%" />
-  <img src="https://pub-0588ab5197fd48f28b5c91f067adf8f4.r2.dev/image/flat_binding_site.png" alt="Stick molecule rendering" width="45%" />
+  <img src="https://pub-0588ab5197fd48f28b5c91f067adf8f4.r2.dev/image/flat_binding_site.png" alt="3D conformer rendering from COSMolKit" width="45%" />
+  <img src="https://pub-0588ab5197fd48f28b5c91f067adf8f4.r2.dev/image/protein_representation_panels_alternate_ca.png" alt="Stick molecule rendering" width="45%" />
 </p>
 
 <p align="center">
-  <img src="https://pub-0588ab5197fd48f28b5c91f067adf8f4.r2.dev/image/protein_ligand.png" alt="Protein ligand rendering" width="45%" />
-  <img src="https://pub-0588ab5197fd48f28b5c91f067adf8f4.r2.dev/image/protein_representation_panels_sticks.png" alt="Protein cartoon rendering" width="45%" />
+  <img src="https://pub-0588ab5197fd48f28b5c91f067adf8f4.r2.dev/image/render_molecule.png" alt="Protein ligand rendering" width="45%" />
+  <img src="https://pub-0588ab5197fd48f28b5c91f067adf8f4.r2.dev/image/render_protein.png" alt="Protein cartoon rendering" width="45%" />
 </p>
 
 ---
@@ -58,6 +58,15 @@ All implementations share the same Rust rendering engine, ensuring consistent pe
 
 **Why keep `update`?**
 - `update` is ideal for real-time simulations, MD runs, or streaming data where frames are not precomputed. It provides strict fidelity (no interpolation) and minimal latency.
+
+### How scenes retain COSMolKit data
+
+A scene keeps an imported COSMolKit snapshot while any display uses it.
+Replacing or removing the last such display releases the scene's reference.
+A failed replacement leaves it intact. Other scenes, selectors and selections
+keep their own references. `recenter_on` (JavaScript: `recenterOn`) stores only the center.
+Once all references are released, passing the same COSMolKit object again
+imports its current data.
 
 ---
 
@@ -249,10 +258,3 @@ cargo run --example render_protein
 # Contact
 
 For any questions, issues, or suggestions, please contact [wjt@cosmol.org](mailto:wjt@cosmol.org) or open an issue in the repository. We will review and address them as promptly as possible.
-
-Scene source ownership follows its current content. Replacing or removing named
-content releases its imported source when no other content in that scene uses it.
-Selections and other scenes keep their own references; failed replacements leave
-ownership unchanged. `recenter_on` (JavaScript: `recenterOn`) stores only a center,
-not a lasting reference to the source. Once all owners release an import, passing
-the CK object again imports its current data.

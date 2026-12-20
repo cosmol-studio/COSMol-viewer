@@ -205,6 +205,23 @@ impl SceneBounds {
         !self.min.is_finite() || !self.max.is_finite()
     }
 
+    // ChimeraX View._near_far_bounds / _clamp_near_far. The bounding box
+    // already includes scene scale and primitive radii. Model only translates.
+    fn silhouette_clip(self, model: Mat4, view: Mat4) -> [f32; 2] {
+        let radius = 1.01 * 0.5 * (self.max - self.min).length();
+        if !radius.is_finite() || radius <= 0.0 {
+            return [0.1, 2000.0];
+        }
+        let center = (self.min + self.max) * 0.5;
+        let distance = -(view * model * center.extend(1.0)).z;
+        let near = (distance - radius).max(0.001 * (2.0 * radius));
+        let far = distance + radius;
+        if far <= near {
+            return [near, 2.0 * near];
+        }
+        [near, far]
+    }
+
     fn eye_depth_range(self, model: Mat4, view: Mat4) -> Option<[f32; 2]> {
         if self.is_empty() {
             return None;
@@ -1721,7 +1738,7 @@ impl Shader {
         multisample: bool,
         destination: Destination,
     ) {
-        let (u_view, u_projection, u_view_pos) = camera_state.matrices(aspect_ratio);
+        let (u_view, mut u_projection, u_view_pos) = camera_state.matrices(aspect_ratio);
 
         use glow::HasContext as _;
 
@@ -1781,11 +1798,9 @@ impl Shader {
                         .get_or_insert_with(|| SilhouettePass::new(gl, self.sample_mask));
                     match pass.begin(gl, &destination, styles) {
                         Ok(true) => {
-                            let [near, far] = self
-                                .scene_bounds
-                                .eye_depth_range(self.u_model, u_view)
-                                .unwrap_or([0.0, 1.0]);
-                            Some(far - near)
+                            let clip = self.scene_bounds.silhouette_clip(self.u_model, u_view);
+                            u_projection = camera_state.fitted_projection(aspect_ratio, clip);
+                            Some(clip[1] - clip[0])
                         }
                         Ok(false) => return,
                         Err(error) => {
@@ -2029,6 +2044,19 @@ impl CameraState {
         }
     }
 
+    // The shader converts depth back to eye units, so comparing against
+    // depth_jump * (far - near) is equivalent to ChimeraX's near/far correction.
+    fn fitted_projection(&self, aspect: f32, [near, far]: [f32; 2]) -> Mat4 {
+        use glam::camera::rh::proj::opengl;
+        if let Some(height) = self.ortho_height {
+            let h = height * 0.5;
+            let w = h * aspect;
+            opengl::orthographic(-w, w, -h, h, near, far)
+        } else {
+            opengl::perspective(self.fov.to_radians(), aspect, near, far)
+        }
+    }
+
     pub fn matrices(&self, aspect: f32) -> (Mat4, Mat4, Vec3) {
         // Camera looks down -Z in local space
         let local_forward = Vec3::new(0.0, 0.0, -1.0);
@@ -2243,6 +2271,23 @@ mod tests {
 
         assert!(coverage.is_drawn_in(SceneRenderPass::Opaque));
         assert!(coverage.is_drawn_in(SceneRenderPass::TransparentDepth));
+    }
+
+    #[test]
+    fn silhouette_clip_span_is_rotation_invariant_for_flat_molecules() {
+        let bounds = SceneBounds {
+            min: Vec3::new(-6., -4., -0.3),
+            max: Vec3::new(6., 4., 0.3),
+        };
+        let expected = 1.01 * Vec3::new(12., 8., 0.6).length();
+        for angle in [0., 1., 15., 45., 90., 180.] {
+            let camera = CameraState::from_orbit_angles(angle, 0., 0., 35., [0.; 3], 15.);
+            let (view, _, _) = camera.matrices(1.);
+            let [near, far] = bounds.silhouette_clip(Mat4::IDENTITY, view);
+            assert!((far - near - expected).abs() < 1e-5);
+        }
+        let [near, far] = bounds.silhouette_clip(Mat4::IDENTITY, Mat4::IDENTITY);
+        assert!((near - expected * 0.001).abs() < 1e-6 && far > near);
     }
 
     #[test]

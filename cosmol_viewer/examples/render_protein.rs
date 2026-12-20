@@ -19,7 +19,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let scene = build_scene(include_str!("6fi1.cif"))?;
     ImageRenderer::save_png(&scene, "render_protein.png", 1200, 900)?;
 
-    let viewer = Viewer::show_with_quality(&scene, 800.0, 500.0, RenderQuality::High)?;
+    let viewer = Viewer::show_with_quality(&scene, 800.0, 600.0, RenderQuality::High)?;
 
     viewer.keep_alive()?;
 

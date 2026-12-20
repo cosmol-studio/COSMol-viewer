@@ -38,11 +38,13 @@ pub fn build_scene(pdb: &str, sdf: &str) -> Result<Scene, Box<dyn std::error::Er
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use cosmol_viewer::{ImageRenderer, Viewer};
     cosmol_viewer_core::register_render();
-    let scene = build_scene(
+    let mut scene = build_scene(
         include_str!("../../docs-web/data/showcase/1iep-receptor.pdb"),
         include_str!("../../docs-web/data/showcase/imatinib-poses.sdf"),
     )?;
-    ImageRenderer::save_png(&scene, "flat_binding_site.png", 1400, 840)?;
-    Viewer::show(&scene, 1000.0, 600.0)?.keep_alive()?;
+    // Keep the full ligand in frame in the narrower 4:3 export and window.
+    scene.set_camera_fov(27.3);
+    ImageRenderer::save_png(&scene, "flat_binding_site.png", 1200, 900)?;
+    Viewer::show(&scene, 800.0, 600.0)?.keep_alive()?;
     Ok(())
 }

@@ -20,10 +20,10 @@ sticks = (
 scene.set("ligand", ligand, sticks)
 scene.recenter_on(ligand)
 scene.set_scale(0.8)
-scene.set_camera_view(azimuth=77, elevation=-22, roll=53, distance=34, fov=22)
+scene.set_camera_view(azimuth=77, elevation=-22, roll=53, distance=34, fov=27.3)
 scene.set_background_color("#FFFFFF")
 scene.set_lighting(ambient=1.0, diffuse=0.0, specular=0.0, color="#FFFFFF")
 scene.set_depth_cue(True)
 
-scene.save_image("flat_binding_site.png", width=1400, height=840)
-Viewer.show(scene, width=1000, height=600).keep_alive()
+scene.save_image("flat_binding_site.png", width=1200, height=900)
+Viewer.show(scene, width=800, height=600).keep_alive()

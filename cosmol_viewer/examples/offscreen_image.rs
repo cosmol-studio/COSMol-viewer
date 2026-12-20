@@ -11,8 +11,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     scene.recenter_on(&mol)?;
 
-    let output = "offscreen_2400x1600.png";
-    ImageRenderer::save_png(&scene, output, 2400, 1600)?;
+    let output = "offscreen_1200x900.png";
+    ImageRenderer::save_png(&scene, output, 1200, 900)?;
 
     println!("saved {output}");
     Ok(())
