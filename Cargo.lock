@@ -1397,6 +1397,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "gallery-thumbnails"
+version = "0.0.0"
+dependencies = [
+ "cosmol_viewer",
+ "cosmol_viewer_core",
+ "cosmolkit",
+ "image",
+ "pollster",
+]
+
+[[package]]
 name = "generator"
 version = "0.8.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2045,10 +2056,21 @@ checksum = "85ab80394333c02fe689eaf900ab500fbd0c2213da414687ebf995a65d5a6104"
 dependencies = [
  "bytemuck",
  "byteorder-lite",
+ "image-webp",
  "moxcms",
  "num-traits",
  "png",
  "tiff",
+]
+
+[[package]]
+name = "image-webp"
+version = "0.2.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7c8d2831f3eb9706eeac62164959a288f12c047a3c53b353c6c00d5d60eb5c7f"
+dependencies = [
+ "byteorder-lite",
+ "quick-error",
 ]
 
 [[package]]
@@ -3029,6 +3051,12 @@ dependencies = [
  "rustix 1.1.6",
  "windows-sys 0.101.0",
 ]
+
+[[package]]
+name = "pollster"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2f3a9f18d041e6d0e102a0a46750538147e5e8992d3b4873aaafee2520b00ce3"
 
 [[package]]
 name = "polycool"

@@ -17,6 +17,7 @@ members = [
     "python",
     "wasm",
     "wasm/tests/converters",
+    "tools/gallery-thumbnails",
     ]
 
 [workspace.dependencies]

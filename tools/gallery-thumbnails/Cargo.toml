@@ -1,0 +1,12 @@
+[package]
+name = "gallery-thumbnails"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+cosmol_viewer.workspace = true
+cosmol_viewer_core.workspace = true
+cosmolkit.workspace = true
+image = { workspace = true, features = ["webp"] }
+pollster = "0.4"

@@ -109,10 +109,8 @@ jobs:
                   .venv/bin/python docs-web/scripts/prepare_deployment.py "$public_dir" docs/build/html
                   .venv/bin/python docs-web/scripts/check_ssg_output.py "$public_dir"
 
-            - name: Render gallery thumbnails into the Pages artifact
-              run: |
-                  .venv/bin/python -m playwright install --with-deps chromium
-                  .venv/bin/python docs-web/scripts/generate_gallery_thumbnails.py docs-web/target/dx/cosmol-viewer-docs-web/release/web/public
+            - name: Render gallery thumbnails offscreen
+              run: cargo run --locked -p gallery-thumbnails -- docs-web/target/dx/cosmol-viewer-docs-web/release/web/public
 
             - name: Upload Cloudflare Pages artifact
               uses: actions/upload-artifact@v4

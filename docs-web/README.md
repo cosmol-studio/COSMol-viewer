@@ -246,21 +246,29 @@ For Windows Sphinx generation, use the checked-in runner described in
 
 `/gallery` keeps one WebGL canvas alive while switching examples. The Rust
 examples expose their scene builders to the site. Add entries in
-`src/page/collection.rs` and connect the builder in `src/page/collection/player.rs`.
+`src/page/collection/catalog.rs` and connect the builder in `src/page/collection/scenes.rs`.
 Use matching Rust and Python filenames under `cosmol_viewer/examples/`.
 The active example is shareable, for example `/gallery?example=flat_binding_site`.
 
 Gallery views use SMAA by default. The HD button adds 2× supersampling on
 each axis and keeps SMAA enabled. Switching examples preserves this choice.
 
-After preparing the static site, CI visits the gallery with Playwright and
-captures each example on the same canvas in HD. It writes 240 × 160 WebP thumbnails
-directly into the deployment artifact under `gallery-thumbs/`. No preview
-images need to be committed. To reproduce this step after the SSG checks:
+CI renders each scene offscreen with the native Rust renderer at 720 × 480
+with 2× supersampling, then resizes it to 240 × 160. The first panel or frame
+and the initial camera pose are used. WebP files go directly into the prepared
+Pages artifact under `gallery-thumbs/`. Generated images stay out of Git.
+
+From the repository root, after preparing the static site:
 
 ```sh
-.venv/bin/python -m playwright install chromium
-.venv/bin/python docs-web/scripts/generate_gallery_thumbnails.py docs-web/target/dx/cosmol-viewer-docs-web/release/web/public
+cargo run --locked -p gallery-thumbnails -- docs-web/target/dx/cosmol-viewer-docs-web/release/web/public
+```
+
+To check interactive controls and thumbnail loading separately with Playwright
+Chromium, run:
+
+```sh
+.venv/bin/python docs-web/scripts/check_collection_browser.py docs-web/target/dx/cosmol-viewer-docs-web/release/web/public
 ```
 
 ## Homepage gallery
