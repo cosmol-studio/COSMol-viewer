@@ -74,6 +74,11 @@ pub fn Home() -> Element {
                         h2 { "COSMol ecosystem" }
                     }
                     div { class: "docs-related-grid home-ecosystem-grid",
+                        a { class: "docs-external-card docs-external-dock", href: "https://platform.cosmol.net/", target: "_blank", rel: "noreferrer",
+                            h3 { "COSMol Dock Online" }
+                            p { "Run protein–ligand docking in your browser, then use COSMol Viewer to compare predicted poses in 3D and inspect the binding site." }
+                            div { class: "docs-external-destination", span { "Start docking" } span { "platform.cosmol.net ↗" } }
+                        }
                         a { class: "docs-external-card docs-external-kit", href: "https://kit.cosmol.org/", target: "_blank", rel: "noreferrer",
                             h3 { "COSMolKit" }
                             p { "Load molecules and proteins, generate conformers, and pass the resulting structures directly to Viewer." }

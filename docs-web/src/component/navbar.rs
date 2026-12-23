@@ -75,6 +75,7 @@ pub fn Navbar() -> Element {
                         ("cosmol_viewer_core", "https://crates.io/crates/cosmol_viewer_core"),
                         ("Rust API", "https://docs.rs/cosmol_viewer/latest/cosmol_viewer/"),
                         ("Documentation", "/"),
+                        ("COSMol Dock Online", "https://platform.cosmol.net/"),
                         ("Web tools", "https://tools.cosmol.org/"),
                     ] {
                         a { class: "text-[#7ab5ff] no-underline hover:text-white", href, target: "_blank", rel: "noreferrer", "{label}" }

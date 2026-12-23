@@ -76,8 +76,13 @@
 .application-card .stage-viewport { min-height: clamp(250px, 27vw, 340px); height: auto; flex: 1; }
 .home-guide-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .home-guide-grid .docs-topic-group h3 { margin-top: 0; }
-.home-ecosystem-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .home-ecosystem-grid .docs-external-card h3 { margin-top: 0; }
+.docs-external-dock {
+    border-top-color: #e5b36d;
+    background: linear-gradient(115deg, #2b241e, #101a29);
+}
+.docs-external-dock .docs-external-destination { color: #f2c787; }
+.docs-external-dock:hover { border-color: #e5b36d; }
 .docs-external-kit {
     border-top-color: #79a6de;
     background: linear-gradient(115deg, #12253d, #0d1828);

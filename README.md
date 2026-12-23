@@ -262,3 +262,9 @@ cargo run --example render_protein
 # Contact
 
 For any questions, issues, or suggestions, please contact [wjt@cosmol.org](mailto:wjt@cosmol.org) or open an issue in the repository. We will review and address them as promptly as possible.
+
+# COSMol Ecosystem
+
+- [COSMol Dock Online](https://platform.cosmol.net/) — Run protein–ligand docking online and compare predicted poses in 3D with COSMol Viewer.
+- [COSMolKit](https://github.com/cosmol-studio/COSMolKit) — Cheminformatics and structural biology.
+- [COSMol](https://github.com/cosmol-studio/COSMol) — Protein–ligand docking and virtual screening.
