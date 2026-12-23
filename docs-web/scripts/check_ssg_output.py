@@ -22,6 +22,7 @@ PROJECT_LINKS = {
     "https://docs.rs/cosmol_viewer/latest/cosmol_viewer/",
     "https://pypi.org/project/cosmol-viewer/",
     "/",
+    "https://platform.cosmol.net/",
     "https://tools.cosmol.org/",
 }
 WEBSITE_JSON_LD = {
