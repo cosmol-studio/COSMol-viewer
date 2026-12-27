@@ -188,6 +188,21 @@ class InstalledCosmolkitTests(unittest.TestCase):
     def molecule(self):
         return self.ck.Molecule.from_smiles("CO").with_added_3d_conformer([[0, 0, 1], [2, 0, 3]])
 
+    def test_bond_policy_controls_atom_boundaries(self):
+        carbon = cv.select(self.molecule()).atoms().filter_ids([0])
+        for cls in (cv.StickStyle, cv.BallAndStick):
+            style = cls().show_bond_order(False)
+            scene = cv.Scene()
+            scene.set("carbon", carbon, style)
+            default = repr(scene)
+            self.assertIs(style.bond_policy(cv.BondPolicy.Partition), style)
+            scene.set("carbon", carbon, style)
+            self.assertNotEqual(repr(scene), default)
+            scene.set("carbon", carbon, style.bond_policy(cv.BondPolicy.Induced))
+            self.assertEqual(repr(scene), default)
+            with self.assertRaises(TypeError):
+                style.bond_policy("induced")
+
     def test_molecular_color_schemes_are_reusable_and_validated(self):
         first = self.molecule()
         second = self.molecule()

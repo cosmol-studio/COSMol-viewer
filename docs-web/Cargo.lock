@@ -895,7 +895,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer"
-version = "0.6.6"
+version = "0.6.7-rc.1"
 dependencies = [
  "cosmol_viewer_core",
  "cosmolkit",
@@ -903,7 +903,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer_core"
-version = "0.6.6"
+version = "0.6.7-rc.1"
 dependencies = [
  "bytemuck",
  "compile-time",
@@ -927,7 +927,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer_derive"
-version = "0.6.6"
+version = "0.6.7-rc.1"
 dependencies = [
  "proc-macro2",
  "quote",

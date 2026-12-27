@@ -10,7 +10,7 @@ pub use cosmol_viewer_core::{
 pub use cosmolkit;
 
 pub use cosmol_viewer_core::selection;
-pub use cosmol_viewer_core::styles::{BallAndStick, Cartoon, MoleculeColors, Surface};
+pub use cosmol_viewer_core::styles::{BallAndStick, BondPolicy, Cartoon, MoleculeColors, Surface};
 pub use cosmol_viewer_core::{display, styles};
 pub use selection::{Selectable, select};
 

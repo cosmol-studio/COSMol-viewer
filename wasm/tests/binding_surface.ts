@@ -11,6 +11,10 @@ declare const oxygen: Element;
 const selectedSource: Selector = select(molecule);
 const selectedAtoms: Selection = selectedSource.atoms().element(oxygen);
 const selectedIds: Uint32Array = selectedAtoms.ids();
+const pocketStyle: Style = Style.stick().bondPolicy(cv.BondPolicy.Induced).showBondOrder(false);
+Style.ballAndStick().bondPolicy(cv.BondPolicy.Partition);
+// @ts-expect-error Only BondPolicy members are accepted.
+Style.stick().bondPolicy("induced");
 const scientificScene: Scene = Scene.new();
 const shown: void = scientificScene.add(selectedAtoms, Style.sphere().scale(1.4));
 scientificScene.set("protein", protein, Style.cartoon().rainbowResidues().silhouettes(new Uint8Array([20, 20, 20]), 2));

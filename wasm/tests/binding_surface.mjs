@@ -15,6 +15,35 @@ ckTypes.initSync({ module: readFileSync(join(pkg, "node_modules/@cosmol-studio/c
 binding.__setCkTypes(ckTypes.Molecule, ckTypes.Protein, ckTypes.Element);
 binding.__setViewerTypes(binding.Selection, binding.Sphere, binding.Stick, binding.Style);
 
+test("bond policy controls atom selection boundaries without changing the base style", () => {
+    const owned = [];
+    const keep = value => { owned.push(value); return value; };
+    try {
+        const base = keep(ckTypes.Molecule.fromSmiles("CO"));
+        const mol = keep(base.withAdded3dConformer([[0, 0, 0], [1.4, 0, 0]]));
+        const atoms = keep(keep(binding.select(mol)).atoms());
+        const carbon = keep(atoms.filterIds([0]));
+        const scene = keep(binding.Scene.new());
+        const count = style => {
+            scene.set("carbon", carbon, style);
+            return JSON.parse(scene.toJson()).named_shapes.carbon.Display.instances.sticks.length;
+        };
+        for (const style of [keep(binding.Style.stick()), keep(binding.Style.ballAndStick())]) {
+            const partition = keep(style.bondPolicy(binding.BondPolicy.Partition));
+            assert.equal(count(partition), 1);
+            assert.equal(count(keep(partition.bondPolicy(binding.BondPolicy.Induced))), 0);
+            assert.equal(count(style), 0);
+            for (const bad of [undefined, null, false, "0", -1, 0.5, 2, NaN]) {
+                assert.throws(() => style.bondPolicy(bad), TypeError);
+            }
+        }
+        const sphere = keep(binding.Style.sphere());
+        assert.throws(() => sphere.bondPolicy(binding.BondPolicy.Induced), RangeError);
+    } finally {
+        for (const value of owned.reverse()) value.free();
+    }
+});
+
 test("reusable molecular colors share the same atom IDs across displays and can be reset", () => {
     const rgb = (...values) => new Uint8Array(values);
     const palette = binding.MoleculeColors.new({C: rgb(0, 255, 255)});

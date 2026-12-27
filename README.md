@@ -243,6 +243,24 @@ require an explicit `styles::Coordinates::ThreeD { id }` choice.
 Rust, Python and JavaScript expose the same scene operations. Rust examples use primitive `shapes::Sphere` / `shapes::Stick` for
 positioned geometry and `styles::Sphere` / `styles::Stick` for scientific displays.
 
+For a binding pocket, draw only bonds between selected heavy atoms. This
+omits half-bonds to hidden hydrogens and neighboring residues:
+
+```rust
+use cosmol_viewer::{BondPolicy, styles::Stick};
+use cosmol_viewer::cosmolkit::{BioResidueId, Element};
+
+let atoms = select(&protein).atoms();
+let heavy = atoms.clone().difference(&atoms.element(Element::H))?;
+let pocket = heavy.residue_ids(&[BioResidueId::new(10), BioResidueId::new(11)]);
+let sticks = Stick::default().color("#FF8900").bond_policy(BondPolicy::Induced);
+scene.set("pocket", (&pocket, sticks))?;
+```
+
+Both `Stick` and `BallAndStick` default to `BondPolicy::Partition` for protein
+atoms so complementary selections meet at each bond midpoint. Molecule atoms
+default to `BondPolicy::Induced`. Explicit bond selections always draw full bonds.
+
 see examples in [examples](https://github.com/cosmol-studio/COSMol-viewer/tree/main/cosmol_viewer/examples) folder:
 ```bash
 cd cosmol_viewer

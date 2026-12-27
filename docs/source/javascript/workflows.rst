@@ -123,12 +123,27 @@ For independently colored side chains, build complementary atom selections:
 OXT. ``filterIds([id, ...])`` intersects explicit entity IDs; ``difference``
 requires the same source object and entity kind. Selections remain reusable.
 
-Protein BallAndStick/Stick selections split complete bonds at their midpoints,
+By default, protein BallAndStick/Stick selections split bonds at their midpoints,
 so complementary selections meet without missing connections. CK chemical graph
 conversion runs in Rust once while its displays are retained, preserving atoms
 and coordinates with sanitization and hydrogen removal disabled. CK proximity
 bonding supplements source connectivity; Viewer adds no separate bond inference.
 Whole proteins still default to Cartoon and atom selections to Sphere.
+
+Use ``cv.BondPolicy.Induced`` to omit bonds to atoms outside a selection.
+This is the default for molecule atoms. For example, to display just the
+side chains without half-bonds to the backbone, use the following before
+freeing the selection:
+
+.. code-block:: javascript
+
+   const isolated = baseStyle.bondPolicy(cv.BondPolicy.Induced);
+   const pocketScene = cv.Scene.new();
+   pocketScene.set("sidechains", sidechains, isolated);
+   isolated.free();
+
+``cv.BondPolicy.Partition`` draws the half adjacent to each selected atom.
+Both policies preserve explicitly selected bonds in full.
 
 Shapes and dynamic updates
 --------------------------

@@ -2,7 +2,9 @@ use cosmol_viewer_core::{
     display::DisplayError,
     scene::Scene,
     selection::select,
-    styles::{BallAndStick, Cartoon, Coordinates, MoleculeColors, Sphere, Stick, Surface},
+    styles::{
+        BallAndStick, BondPolicy, Cartoon, Coordinates, MoleculeColors, Sphere, Stick, Surface,
+    },
     utils::{Interpolatable, RustLogger, Shape},
 };
 use cosmolkit as ck;
@@ -512,6 +514,20 @@ fn aromatic_ring_keeps_inner_lines_and_bond_selection_has_no_unselected_bonds() 
     assert_eq!(groups.sticks.len(), 24);
     assert_eq!(groups.spheres.len(), 24);
 
+    // The last ring atom touches two aromatic bonds and the substituent.
+    // Only its two outer halves, two inner halves and one single half remain.
+    let junction = select(&source).atoms().filter_ids(&[ck::AtomId::new(5)]);
+    let mut partition = Scene::new();
+    partition
+        .add((
+            &junction,
+            Stick::default().bond_policy(BondPolicy::Partition),
+        ))
+        .unwrap();
+    let halves = partition.get_instances_grouped();
+    assert_eq!(halves.sticks.len(), 5);
+    assert_eq!(halves.spheres.len(), 5);
+
     let mut simplified = Scene::new();
     simplified
         .add((
@@ -821,6 +837,92 @@ fn shapes_and_scientific_objects_share_named_content_and_atomic_validation() {
     scene.add(Sphere::new([0.0; 3], 1.0)).unwrap();
     assert_eq!(scene.named_shapes.len(), 1);
     assert_eq!(scene.unnamed_shapes.len(), 1);
+}
+
+#[test]
+fn induced_pocket_omits_hydrogen_and_neighbor_halves() {
+    // H-N-CA-C | N. Select the heavy atoms of residue zero only.
+    let protein = ck::Protein::from_pdb(concat!(
+        "ATOM      1  H   GLY A   1      -2.470   0.000   0.000  1.00  0.00           H\n",
+        "ATOM      2  N   GLY A   1      -1.460   0.000   0.000  1.00  0.00           N\n",
+        "ATOM      3  CA  GLY A   1       0.000   0.000   0.000  1.00  0.00           C\n",
+        "ATOM      4  C   GLY A   1       1.510   0.000   0.000  1.00  0.00           C\n",
+        "ATOM      5  N   GLY A   2       2.840   0.000   0.000  1.00  0.00           N\nEND\n",
+    ))
+    .unwrap();
+    let atoms = select(&protein).atoms();
+    let pocket = atoms
+        .clone()
+        .residue_ids(&[ck::BioResidueId::new(0)])
+        .difference(&atoms.element(ck::Element::H))
+        .unwrap();
+    assert_eq!(pocket.len(), 3);
+    for style in [
+        cosmol_viewer_core::styles::Representation::from(Stick::default().show_bond_order(false)),
+        BallAndStick::default().show_bond_order(false).into(),
+    ] {
+        let render = |policy| {
+            let mut style = style.clone();
+            if let Some(policy) = policy {
+                style.set_bond_policy(policy).unwrap();
+            }
+            let mut scene = Scene::new();
+            scene.add((&pocket, style)).unwrap();
+            scene.get_instances_grouped()
+        };
+        let default = render(None);
+        let partition = render(Some(BondPolicy::Partition));
+        assert_eq!(default.sticks.len(), 6);
+        assert_eq!(
+            serde_json::to_value(default.sticks).unwrap(),
+            serde_json::to_value(partition.sticks).unwrap()
+        );
+        let induced = render(Some(BondPolicy::Induced));
+        assert_eq!(induced.sticks.len(), 4);
+        assert!(
+            induced
+                .sticks
+                .iter()
+                .all(|s| (-1.46..=1.51).contains(&s.end[0]))
+        );
+        assert_eq!(
+            induced.spheres.len(),
+            if matches!(style, cosmol_viewer_core::styles::Representation::Stick(_)) {
+                4
+            } else {
+                3
+            }
+        );
+    }
+}
+
+#[test]
+fn molecule_partition_preserves_multiple_bond_offsets_and_explicit_bonds() {
+    let mol = molecule("C=O", vec![[0., 0., 0.], [1.2, 0., 0.]]);
+    let oxygen = select(&mol).atoms().element(ck::Element::O);
+    let mut default = Scene::new();
+    default.add((&oxygen, Stick::default())).unwrap();
+    assert!(default.get_instances_grouped().sticks.is_empty());
+    let mut partition = Scene::new();
+    partition
+        .add((&oxygen, Stick::default().bond_policy(BondPolicy::Partition)))
+        .unwrap();
+    let halves = partition.get_instances_grouped().sticks;
+    assert_eq!(halves.len(), 2);
+    for policy in [BondPolicy::Partition, BondPolicy::Induced] {
+        let mut explicit = Scene::new();
+        explicit
+            .add((&select(&mol).bonds(), Stick::default().bond_policy(policy)))
+            .unwrap();
+        let full = explicit.get_instances_grouped().sticks;
+        assert_eq!(full.len(), 4);
+        for half in &halves {
+            assert!(
+                full.iter()
+                    .any(|s| s.start == half.start && s.end == half.end)
+            );
+        }
+    }
 }
 
 #[test]

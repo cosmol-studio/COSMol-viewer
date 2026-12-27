@@ -36,7 +36,7 @@ mod cosmol_viewer {
     #[pymodule_export]
     use super::shapes::{PySphere, PyStick};
     #[pymodule_export]
-    use super::styles::{BallAndStick, Cartoon, MoleculeColors, SphereStyle, StickStyle, Surface};
+    use super::styles::{BallAndStick, BondPolicy, Cartoon, MoleculeColors, SphereStyle, StickStyle, Surface};
     #[pymodule_export]
     use super::{Animation, Scene, Viewer, binding_contract_json};
 }

@@ -109,10 +109,28 @@ it excludes all hydrogens. ``filter_ids`` intersects a selection with explicit
 entity IDs. ``difference`` requires the same source object and entity kind.
 These operations return new selections and retain the original source.
 
-Protein atom selections with BallAndStick or Stick partition each complete bond
+By default, protein atom selections with BallAndStick or Stick partition each bond
 at its midpoint. Complementary selections with the same geometry settings meet
 there, even when their colors differ. Use a fresh scene as above, rather than
 adding a second overlapping whole-protein display.
+
+When showing a pocket on its own, use ``BondPolicy.Induced`` to omit bonds
+to hidden hydrogens and neighboring residues outside the selection:
+
+.. code-block:: python
+
+   from cosmolkit import Element
+   from cosmol_viewer import BondPolicy
+
+   heavy = atoms.difference(atoms.element(Element.H))
+   pocket = heavy.residue_ids([10, 11, 12, 13, 14])
+   sticks = StickStyle().bond_policy(BondPolicy.Induced).color("#FF8900")
+   scene = Scene()
+   scene.set("pocket", pocket, sticks)
+
+``BondPolicy.Partition`` draws the half next to each selected atom.
+``BondPolicy.Induced`` requires both endpoints and is the default for molecule
+atoms. Both policies preserve explicitly selected bonds in full.
 
 The first BallAndStick or Stick display converts the protein's chemical graph
 through COSMolKit in Rust. Conversion disables sanitization and hydrogen removal,

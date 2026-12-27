@@ -4,6 +4,8 @@ import cosmol_viewer as cv
 from typing_extensions import assert_type
 
 def molecular(source: ck.Molecule) -> cv.Scene:
+    assert_type(cv.StickStyle().bond_policy(cv.BondPolicy.Induced), cv.StickStyle)
+    assert_type(cv.BallAndStick().bond_policy(cv.BondPolicy.Partition), cv.BallAndStick)
     assert_type(cv.select(source), cv.Selector)
     oxygen = cv.select(source).atoms().element(ck.Element.O)
     assert_type(oxygen, cv.Selection)

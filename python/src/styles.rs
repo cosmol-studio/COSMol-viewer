@@ -162,34 +162,53 @@ macro_rules! glyph {
 glyph!(BallAndStick);
 glyph!(SphereStyle);
 glyph!(StickStyle);
-#[pymethods]
-impl BallAndStick {
-    /// When disabled, draw one stick per bond regardless of its order.
-    pub fn show_bond_order(
-        mut slf: PyRefMut<'_, Self>,
-        show: bool,
-    ) -> PyResult<PyRefMut<'_, Self>> {
-        slf.inner
-            .representation
-            .set_show_bond_order(show)
-            .map_err(error)?;
-        Ok(slf)
-    }
+
+/// Bond visibility at the boundary of an atom selection.
+#[pyclass(module = "cosmol_viewer", frozen, eq, from_py_object)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BondPolicy {
+    Partition,
+    Induced,
 }
-#[pymethods]
-impl StickStyle {
-    /// When disabled, draw one stick per bond regardless of its order.
-    pub fn show_bond_order(
-        mut slf: PyRefMut<'_, Self>,
-        show: bool,
-    ) -> PyResult<PyRefMut<'_, Self>> {
-        slf.inner
-            .representation
-            .set_show_bond_order(show)
-            .map_err(error)?;
-        Ok(slf)
-    }
+
+macro_rules! bond_style {
+    ($name:ident) => {
+        #[pymethods]
+        impl $name {
+            /// When disabled, draw one stick per bond regardless of its order.
+            pub fn show_bond_order(
+                mut slf: PyRefMut<'_, Self>,
+                show: bool,
+            ) -> PyResult<PyRefMut<'_, Self>> {
+                slf.inner
+                    .representation
+                    .set_show_bond_order(show)
+                    .map_err(error)?;
+                Ok(slf)
+            }
+
+            /// Use Partition for selected halves or Induced for complete bonds only.
+            /// Defaults to Partition for protein atoms and Induced for molecule atoms.
+            pub fn bond_policy(
+                mut slf: PyRefMut<'_, Self>,
+                policy: BondPolicy,
+            ) -> PyResult<PyRefMut<'_, Self>> {
+                let policy = match policy {
+                    BondPolicy::Partition => core::BondPolicy::Partition,
+                    BondPolicy::Induced => core::BondPolicy::Induced,
+                };
+                slf.inner
+                    .representation
+                    .set_bond_policy(policy)
+                    .map_err(error)?;
+                Ok(slf)
+            }
+        }
+    };
 }
+bond_style!(BallAndStick);
+bond_style!(StickStyle);
+
 #[pymethods]
 impl Cartoon {
     pub fn rainbow_residues(mut slf: PyRefMut<'_, Self>) -> PyResult<PyRefMut<'_, Self>> {

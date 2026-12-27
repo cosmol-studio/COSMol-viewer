@@ -127,6 +127,15 @@ pub enum Coordinates {
     },
 }
 
+/// Which bonds to draw for an atom selection in Stick and BallAndStick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BondPolicy {
+    /// Draw each selected endpoint's half, joining complementary selections.
+    Partition,
+    /// Draw a bond only when both endpoints are selected.
+    Induced,
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub(crate) struct MolecularOptions {
     pub material: Material,
@@ -135,6 +144,8 @@ pub(crate) struct MolecularOptions {
     pub radius_scale: f32,
     #[serde(default)]
     pub collapse_bond_orders: bool,
+    #[serde(default)]
+    pub bond_policy: Option<BondPolicy>,
 }
 
 impl Default for MolecularOptions {
@@ -145,6 +156,7 @@ impl Default for MolecularOptions {
             coordinates: Coordinates::Auto,
             radius_scale: 1.0,
             collapse_bond_orders: false,
+            bond_policy: None,
         }
     }
 }
@@ -216,21 +228,26 @@ molecular_style!(
     "Bond-order sticks with rounded ends; not a primitive stick."
 );
 
-impl Stick {
-    /// When disabled, draw one stick per bond regardless of its order.
-    pub fn show_bond_order(mut self, show: bool) -> Self {
-        self.options.collapse_bond_orders = !show;
-        self
-    }
-}
+macro_rules! bond_style {
+    ($name:ident) => {
+        impl $name {
+            /// When disabled, draw one stick per bond regardless of its order.
+            pub fn show_bond_order(mut self, show: bool) -> Self {
+                self.options.collapse_bond_orders = !show;
+                self
+            }
 
-impl BallAndStick {
-    /// When disabled, draw one stick per bond regardless of its order.
-    pub fn show_bond_order(mut self, show: bool) -> Self {
-        self.options.collapse_bond_orders = !show;
-        self
-    }
+            /// Defaults to Partition for protein atoms and Induced for molecule atoms.
+            /// Explicit bond selections always draw both halves.
+            pub fn bond_policy(mut self, policy: BondPolicy) -> Self {
+                self.options.bond_policy = Some(policy);
+                self
+            }
+        }
+    };
 }
+bond_style!(Stick);
+bond_style!(BallAndStick);
 
 /// Protein backbone ribbons. Scientific residue identities stay in COSMolKit.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
@@ -362,6 +379,14 @@ impl Representation {
             return Err("scale must be finite and positive");
         }
         self.molecular_options_mut()?.radius_scale = value;
+        Ok(())
+    }
+    pub fn set_bond_policy(&mut self, policy: BondPolicy) -> Result<(), &'static str> {
+        match self {
+            Self::BallAndStick(style) => style.options.bond_policy = Some(policy),
+            Self::Stick(style) => style.options.bond_policy = Some(policy),
+            _ => return Err("bond policy requires a Stick or BallAndStick style"),
+        }
         Ok(())
     }
     pub fn set_show_bond_order(&mut self, show: bool) -> Result<(), &'static str> {

@@ -33,6 +33,15 @@ matching version section and release footer.
 
 ## [Unreleased]
 
+## [0.6.7-rc.1] - 2026-12-27
+
+### Added
+
+- Choose `BondPolicy.Induced` for pocket displays to omit bonds to hidden atoms,
+  or `BondPolicy.Partition` to join complementary selections at bond midpoints.
+  Stick and BallAndStick retain the existing defaults for protein and molecule
+  atoms in Rust, Python and JavaScript.
+
 ## [0.6.6] - 2026-12-20
 
 ### Added

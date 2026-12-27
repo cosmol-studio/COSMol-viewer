@@ -96,6 +96,42 @@ impl MoleculeColors {
     }
 }
 
+/// Bond visibility at the boundary of an atom selection.
+#[wasm_bindgen]
+#[derive(Clone, Copy)]
+pub enum BondPolicy {
+    Partition,
+    Induced,
+}
+
+// Decode through the checked boundary before wasm-bindgen can coerce a
+// missing, fractional or otherwise invalid argument to an integer.
+#[derive(Deserialize, Tsify)]
+#[serde(transparent)]
+pub struct BondPolicyInput(#[tsify(type = "BondPolicy")] u8);
+
+impl CheckedValue for BondPolicy {
+    type Wire = BondPolicyInput;
+
+    fn check_representation(value: &JsValue) -> Result<(), JsValue> {
+        if value
+            .as_f64()
+            .is_some_and(|n| n == Self::Partition as u8 as f64 || n == Self::Induced as u8 as f64)
+        {
+            return Ok(());
+        }
+        Err(js_sys::TypeError::new("expected BondPolicy.Partition or BondPolicy.Induced").into())
+    }
+
+    fn unwrap(value: Self::Wire) -> Self {
+        if value.0 == Self::Partition as u8 {
+            Self::Partition
+        } else {
+            Self::Induced
+        }
+    }
+}
+
 #[wasm_bindgen]
 pub struct Style {
     pub(crate) inner: core::DisplayStyle,
@@ -171,6 +207,20 @@ impl Style {
         inner
             .representation
             .set_radius_scale(value)
+            .map_err(error)?;
+        Ok(Self { inner })
+    }
+    /// Defaults to Partition for protein atoms and Induced for molecule atoms.
+    /// Explicit bond selections always draw both halves.
+    pub fn bond_policy(&self, policy: BondPolicy) -> Result<Self, JsValue> {
+        let mut inner = self.inner.clone();
+        let policy = match policy {
+            BondPolicy::Partition => core::BondPolicy::Partition,
+            BondPolicy::Induced => core::BondPolicy::Induced,
+        };
+        inner
+            .representation
+            .set_bond_policy(policy)
             .map_err(error)?;
         Ok(Self { inner })
     }

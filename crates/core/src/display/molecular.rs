@@ -3,7 +3,7 @@
 use super::input::MoleculeInput;
 use super::{DisplayError, center, position};
 use crate::shapes::{SphereInstance, StickInstance};
-use crate::styles::{Coordinates, MolecularOptions, MoleculeColors, Representation};
+use crate::styles::{BondPolicy, Coordinates, MolecularOptions, MoleculeColors, Representation};
 use crate::utils::{InstanceGroups, Material};
 use cosmolkit::{self as ck, AtomId, BondId, Element};
 use glam::Vec3;
@@ -155,18 +155,16 @@ pub(super) fn project_atoms(
             })?;
         *selected = true;
     }
-    let bond_mask: Vec<_> = molecule
-        .bonds
-        .iter()
-        .map(|bond| atom_mask[bond.begin] && atom_mask[bond.end])
-        .collect();
-    project(
-        molecule, &atom_mask, &bond_mask, mode, options, false, colors,
+    project_atom_mask(
+        molecule,
+        &atom_mask,
+        mode,
+        options,
+        BondPolicy::Induced,
+        colors,
     )
 }
 
-/// Partition complete bonds at their midpoint, preserving connections between
-/// differently colored protein selections and their full-topology glyph offsets.
 pub(super) fn project_protein_atoms(
     molecule: &MoleculeInput,
     ids: &[ck::BioAtomId],
@@ -188,12 +186,36 @@ pub(super) fn project_protein_atoms(
                 index: id.index(),
             })? = true;
     }
+    project_atom_mask(
+        molecule,
+        &atom_mask,
+        mode,
+        options,
+        BondPolicy::Partition,
+        None,
+    )
+}
+
+// Keep the full topology for aromatic and multiple-bond offsets. Only filter
+// emitted glyphs, so complementary partitions join at exactly the same point.
+fn project_atom_mask(
+    molecule: &MoleculeInput,
+    atoms: &[bool],
+    mode: MolecularMode,
+    options: MolecularOptions,
+    default_policy: BondPolicy,
+    colors: Option<&MoleculeColors>,
+) -> Result<(InstanceGroups, Vec3), DisplayError> {
+    let policy = options.bond_policy.unwrap_or(default_policy);
     let bond_mask = molecule
         .bonds
         .iter()
-        .map(|b| atom_mask[b.begin] || atom_mask[b.end])
+        .map(|b| match policy {
+            BondPolicy::Partition => atoms[b.begin] || atoms[b.end],
+            BondPolicy::Induced => atoms[b.begin] && atoms[b.end],
+        })
         .collect::<Vec<_>>();
-    project(molecule, &atom_mask, &bond_mask, mode, options, true, None)
+    project(molecule, atoms, &bond_mask, mode, options, colors)
 }
 
 pub(super) fn project_bonds(
@@ -217,9 +239,7 @@ pub(super) fn project_bonds(
         atom_mask[bond.begin] = true;
         atom_mask[bond.end] = true;
     }
-    project(
-        molecule, &atom_mask, &bond_mask, mode, options, false, colors,
-    )
+    project(molecule, &atom_mask, &bond_mask, mode, options, colors)
 }
 
 fn project(
@@ -228,7 +248,6 @@ fn project(
     bond_mask: &[bool],
     mode: MolecularMode,
     options: MolecularOptions,
-    partition_bonds: bool,
     colors: Option<&MoleculeColors>,
 ) -> Result<(InstanceGroups, Vec3), DisplayError> {
     if let Some(colors) = colors
@@ -377,7 +396,7 @@ fn project(
                 let scaled_radius = radius * scale * options.radius_scale;
 
                 if matches!(mode, MolecularMode::Stick) {
-                    if !partition_bonds || atom_mask[*a] {
+                    if atom_mask[*a] {
                         groups.spheres.push(SphereInstance::new(
                             scaled_pos_a,
                             scaled_radius,
@@ -385,7 +404,7 @@ fn project(
                             material,
                         ));
                     }
-                    if !partition_bonds || atom_mask[*b] {
+                    if atom_mask[*b] {
                         groups.spheres.push(SphereInstance::new(
                             scaled_pos_b,
                             scaled_radius,
@@ -395,7 +414,7 @@ fn project(
                     }
                 }
 
-                if !partition_bonds || atom_mask[*a] {
+                if atom_mask[*a] {
                     groups.sticks.push(StickInstance::new(
                         scaled_pos_a,
                         scaled_midpoint,
@@ -405,7 +424,7 @@ fn project(
                     ));
                 }
 
-                if !partition_bonds || atom_mask[*b] {
+                if atom_mask[*b] {
                     groups.sticks.push(StickInstance::new(
                         scaled_pos_b,
                         scaled_midpoint,
@@ -429,7 +448,7 @@ fn project(
                     let scaled_radius = aromatic_radius * scale * options.radius_scale;
 
                     if matches!(mode, MolecularMode::Stick) {
-                        if !partition_bonds || atom_mask[*a] {
+                        if atom_mask[*a] {
                             groups.spheres.push(SphereInstance::new(
                                 scaled_pos_a,
                                 scaled_radius,
@@ -437,7 +456,7 @@ fn project(
                                 material,
                             ));
                         }
-                        if !partition_bonds || atom_mask[*b] {
+                        if atom_mask[*b] {
                             groups.spheres.push(SphereInstance::new(
                                 scaled_pos_b,
                                 scaled_radius,
@@ -447,7 +466,7 @@ fn project(
                         }
                     }
 
-                    if !partition_bonds || atom_mask[*a] {
+                    if atom_mask[*a] {
                         groups.sticks.push(StickInstance::new(
                             scaled_pos_a,
                             scaled_midpoint,
@@ -456,7 +475,7 @@ fn project(
                             material,
                         ));
                     }
-                    if !partition_bonds || atom_mask[*b] {
+                    if atom_mask[*b] {
                         groups.sticks.push(StickInstance::new(
                             scaled_pos_b,
                             scaled_midpoint,
