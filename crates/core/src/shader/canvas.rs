@@ -319,6 +319,7 @@ pub struct Canvas<L: Logger> {
     frame_rate: FrameRate,
     diagnostic_activity: bool,
     last_overlay_rect: Option<egui::Rect>,
+    diagnostics: super::diagnostics::Overlay,
 }
 
 impl<L: Logger> Canvas<L> {
@@ -355,6 +356,7 @@ impl<L: Logger> Canvas<L> {
             frame_rate: FrameRate::default(),
             diagnostic_activity: true,
             last_overlay_rect: None,
+            diagnostics: Default::default(),
         })
     }
 
@@ -387,6 +389,7 @@ impl<L: Logger> Canvas<L> {
             frame_rate: FrameRate::default(),
             diagnostic_activity: true,
             last_overlay_rect: None,
+            diagnostics: Default::default(),
         })
     }
 
@@ -612,21 +615,7 @@ impl<L: Logger> Canvas<L> {
                     .replace(", target=", "\ntarget="),
             );
         }
-        // Use only painter shapes: the overlay must not capture pointer input.
-        let painter = ui.painter().with_clip_rect(rect);
-        let origin = rect.min + egui::vec2(12.0, 12.0);
-        let galley = painter.layout(
-            text,
-            egui::FontId::monospace(12.0),
-            egui::Color32::WHITE,
-            (rect.width() - 24.0).max(1.0),
-        );
-        painter.rect_filled(
-            egui::Rect::from_min_size(origin, galley.size()).expand(4.0),
-            4.0,
-            egui::Color32::from_black_alpha(180),
-        );
-        painter.galley(origin, galley, egui::Color32::WHITE);
+        self.diagnostics.paint(ui, rect, text);
     }
 
     /// Replace displayed content and stop animation without recreating GL resources.

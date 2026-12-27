@@ -33,6 +33,14 @@ matching version section and release footer.
 
 ## [Unreleased]
 
+## [0.6.7-rc.2] - 2026-12-27
+
+### Changed
+
+- Stop enabling eframe's four bundled fonts by default. FPS and camera overlays
+  use host, system or browser fonts. The optional `diagnostic-font` Cargo feature
+  embeds Hack for those overlays.
+
 ## [0.6.7-rc.1] - 2026-12-27
 
 ### Added

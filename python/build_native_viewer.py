@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -20,6 +21,8 @@ def build_native_viewer(profile="dev", target=None):
     ]
     if target:
         command += ["--target", target]
+    if os.environ.get("COSMOL_VIEWER_DIAGNOSTIC_FONT") == "1":
+        command += ["--features", "diagnostic-font"]
     process = subprocess.Popen(command, cwd=root, stdout=subprocess.PIPE, text=True, encoding="utf-8")
     executable = None
     for line in process.stdout:

@@ -1,4 +1,5 @@
 mod canvas;
+mod diagnostics;
 mod multishadow;
 mod postprocess;
 #[cfg(not(target_arch = "wasm32"))]

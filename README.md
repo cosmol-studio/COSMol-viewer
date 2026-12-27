@@ -243,6 +243,12 @@ require an explicit `styles::Coordinates::ThreeD { id }` choice.
 Rust, Python and JavaScript expose the same scene operations. Rust examples use primitive `shapes::Sphere` / `shapes::Stick` for
 positioned geometry and `styles::Sphere` / `styles::Stick` for scientific displays.
 
+Viewer embeds no fonts by default. The FPS and camera overlays use the host
+egui monospace family when available, then a system or browser font. To bundle
+Hack for diagnostics on machines without fonts, enable the `diagnostic-font`
+Cargo feature on `cosmol_viewer` or `cosmol_viewer_core`. Other dependencies
+can still enable egui's own `default_fonts` through Cargo feature unification.
+
 For a binding pocket, draw only bonds between selected heavy atoms. This
 omits half-bonds to hidden hydrogens and neighboring residues:
 

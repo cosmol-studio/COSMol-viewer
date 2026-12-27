@@ -6,7 +6,11 @@ description.workspace = true
 repository.workspace = true
 license.workspace = true
 
+[features]
+diagnostic-font = ["dep:epaint_default_fonts"]
+
 [dependencies]
+epaint_default_fonts = { version = "0.35.0", optional = true }
 eframe.workspace = true
 serde_json.workspace = true
 egui_extras.workspace = true
@@ -32,8 +36,12 @@ cosmolkit = { workspace = true, features = ["cap-smiles"] }
 resvg = { version = "0.50.0", default-features = false }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+fontdb = { version = "0.24", default-features = false, features = ["memmap"] }
 iceoryx2 = "=0.10.1"
 surfman = { version = "0.14.0", features = ["sm-x11"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+web-sys = { version = "0.3", features = ["CanvasRenderingContext2d", "HtmlCanvasElement", "ImageData"] }
 
 [[bench]]
 name = "molecule_instances"

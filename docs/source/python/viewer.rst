@@ -76,6 +76,11 @@ zooming. They are initially hidden and independent of terminal/browser-console
 camera logging. Pass ``False`` to hide either overlay. These APIs also work in
 Jupyter and Colab.
 
+Viewer embeds no fonts by default. The native window uses an installed
+monospace font and the browser uses its own monospace font. On a machine
+without a usable monospace font, the native overlays are unavailable.
+Camera logging and image export still work.
+
 FPS measures renderer repaint frequency averaged over half-second windows,
 not animation frame rate or GPU timing. Neither overlay requests continuous
 repainting. With FPS enabled, one second without activity triggers a one-shot

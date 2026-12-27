@@ -5,6 +5,10 @@ Python 3.11+, Rust, wasm-pack and a working native compiler/linker. Windows
 requires Visual Studio C++ Build Tools and a Windows SDK. The published Python
 package supports Python 3.9+; that is separate from the tooling requirement.
 
+The native renderer uses a system monospace font for diagnostics by default.
+Set `COSMOL_VIEWER_DIAGNOSTIC_FONT=1` when building the renderer to embed Hack.
+Notebook overlays follow the separate WASM build described in `wasm/DEV.md`.
+
 ## Prepare the Python environment
 
 Create a virtual environment, or use an existing environment of your choice:

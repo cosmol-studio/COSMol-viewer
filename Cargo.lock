@@ -469,7 +469,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer"
-version = "0.6.7-rc.1"
+version = "0.6.7-rc.2"
 dependencies = [
  "cosmol_viewer_core",
  "cosmolkit",
@@ -478,7 +478,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer_core"
-version = "0.6.7-rc.1"
+version = "0.6.7-rc.2"
 dependencies = [
  "bytemuck",
  "compile-time",
@@ -487,6 +487,8 @@ dependencies = [
  "dashmap",
  "eframe",
  "egui_extras",
+ "epaint_default_fonts",
+ "fontdb",
  "glam",
  "iceoryx2",
  "image",
@@ -498,11 +500,12 @@ dependencies = [
  "serde_json",
  "surfman",
  "thiserror 2.0.24",
+ "web-sys",
 ]
 
 [[package]]
 name = "cosmol_viewer_derive"
-version = "0.6.7-rc.1"
+version = "0.6.7-rc.2"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -511,7 +514,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer_python"
-version = "0.6.7-rc.1"
+version = "0.6.7-rc.2"
 dependencies = [
  "base64",
  "cosmol_viewer_core",
@@ -524,7 +527,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer_wasm"
-version = "0.6.7-rc.1"
+version = "0.6.7-rc.2"
 dependencies = [
  "base64",
  "cosmol_viewer_core",
@@ -1146,7 +1149,6 @@ dependencies = [
  "bytemuck",
  "ecolor",
  "emath",
- "epaint_default_fonts",
  "font-types 0.11.3",
  "harfrust 0.7.0",
  "log",
@@ -1332,6 +1334,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2660c5e9157bf76d2db1294e4a9feba604ef610819a3b591088d0d8392a3290f"
 dependencies = [
  "log",
+ "memmap2",
  "slotmap",
  "tinyvec",
 ]

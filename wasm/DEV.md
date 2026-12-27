@@ -24,6 +24,10 @@ For a release build, use this command instead:
 wasm-pack build wasm --target web --release --out-dir pkg --out-name cosmol_viewer_wasm --locked
 ```
 
+By default the WASM package embeds no fonts. The browser supplies the
+monospace glyphs when an FPS or camera overlay is first shown. Pass
+`--features diagnostic-font` to bundle Hack for these overlays instead.
+
 Output goes directly to **`wasm/pkg`**. wasm-pack resolves `--out-dir pkg`
 relative to the `wasm` crate and creates the directory automatically.
 Cargo reuses the workspace's `target` cache, or an existing `CARGO_TARGET_DIR`.
