@@ -33,7 +33,7 @@ matching version section and release footer.
 
 ## [Unreleased]
 
-## [0.6.7-rc.3] - 2026-12-31
+## [0.7.0-rc.1] - 2027-01-01
 
 ### Added
 
@@ -45,9 +45,12 @@ matching version section and release footer.
 
 ### Changed
 
-- Align COSMolKit dependencies to `0.6.7-rc.2` across Rust, Python and npm,
+- Align COSMolKit dependencies to `0.7.0-rc.1` across Rust, Python and npm,
   including the documentation site, browser example, development environments
   and CI packaging.
+- Generate Python declarations from the development extension and reuse them
+  in wheels, editable installs and source distributions.
+- Include the bundled SMAA and ChimeraX surface code notices and LGPL 2.1 text.
 
 ## [0.6.7-rc.2] - 2026-12-27
 

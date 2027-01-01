@@ -66,7 +66,7 @@ npm --prefix wasm/pkg pkg set 'type=module'
 npm --prefix wasm/pkg pkg set 'main=index.js'
 npm --prefix wasm/pkg pkg set 'types=index.d.ts'
 npm --prefix wasm/pkg pkg set 'sideEffects[]=./index.js'
-npm --prefix wasm/pkg pkg set 'dependencies.@cosmol-studio/cosmolkit=0.6.7-rc.2'
+npm --prefix wasm/pkg pkg set 'dependencies.@cosmol-studio/cosmolkit=0.7.0-rc.1'
 ```
 
 The CK dependency must match

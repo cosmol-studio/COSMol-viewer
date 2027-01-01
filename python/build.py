@@ -20,7 +20,6 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--extractor", help="Path to the matching pyo3-introspection executable")
     parser.add_argument("--install-extractor", action="store_true", help="Install the official extractor matching the workspace PyO3 pin")
-    parser.add_argument("--release", action="store_true")
     parser.add_argument("--check", action="store_true", help="Check runtime, registry, and consumer types")
     args = parser.parse_args()
     local = ROOT / "target/pyo3-tools/bin" / ("pyo3-introspection.exe" if os.name == "nt" else "pyo3-introspection")
@@ -40,7 +39,7 @@ def main() -> None:
         raise SystemExit("Install the matching official extractor: python python/build.py --install-extractor")
     manifest = HERE / "Cargo.toml"
     module = tomllib.loads(manifest.read_text(encoding="utf-8"))["lib"]["name"]
-    library = build_extension(manifest, ROOT, release=args.release)
+    library = build_extension(manifest, ROOT)
     stub = HERE / f"{module}.pyi"
     extract_stubs(library, module, extractor, stub)
     output = ROOT / "target/python-bindings"

@@ -89,7 +89,7 @@ cargo check --locked -p cosmol_viewer --target wasm32-unknown-unknown
 python wasm/check.py --browser
 python python/build.py --check
 python python/build_native_viewer.py
-maturin build --locked --generate-stubs --manifest-path python/Cargo.toml --out target/release-check/wheels
+maturin build --locked --manifest-path python/Cargo.toml --out target/release-check/wheels
 maturin sdist --manifest-path python/Cargo.toml --out target/release-check/sdist
 npm pack --dry-run --json ./wasm/pkg
 ```

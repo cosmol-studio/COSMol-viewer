@@ -37,12 +37,15 @@ class ExtractionTests(unittest.TestCase):
 
 
 class PackagingTests(unittest.TestCase):
-    def test_pep517_preserves_options_and_always_generates_types(self):
-        settings = {"maturin.build-args": ["--target", "example-target", "--release"]}
-        actual = build_backend._with_generated_stubs(settings)
-        self.assertEqual(actual["maturin.build-args"], ["--target", "example-target", "--release", "--generate-stubs"])
-        self.assertEqual(settings["maturin.build-args"], ["--target", "example-target", "--release"])
-        self.assertEqual(build_backend._with_generated_stubs(actual), actual)
+    def test_pep517_stages_renderer_and_forwards_build_options(self):
+        for hook, profile in [("build_wheel", "release"), ("build_editable", "dev")]:
+            with self.subTest(hook=hook), patch.object(build_backend, "build_native_viewer") as renderer, \
+                    patch.object(build_backend.maturin, hook) as package:
+                settings = {"maturin.build-args": ["--target", "example-target"]}
+                getattr(build_backend, hook)("dist", settings, "metadata")
+                renderer.assert_called_once_with(profile=profile, target="example-target")
+                package.assert_called_once_with("dist", settings, "metadata")
+                self.assertEqual(settings["maturin.build-args"], ["--target", "example-target"])
 
 
 if __name__ == "__main__":
