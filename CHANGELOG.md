@@ -33,6 +33,22 @@ matching version section and release footer.
 
 ## [Unreleased]
 
+## [0.6.7-rc.3] - 2026-12-31
+
+### Added
+
+- Add global point-relative depth cue ranges in Rust, Python and JavaScript.
+  Signed camera-axis offsets use original coordinates, account for scene scale,
+  and remain independent of scene bounds. Existing range setters select the
+  scene-fraction mode; defaults are unchanged. Serialized depth cue data now
+  uses an explicit range enum, without migration of older scene data.
+
+### Changed
+
+- Align COSMolKit dependencies to `0.6.7-rc.2` across Rust, Python and npm,
+  including the documentation site, browser example, development environments
+  and CI packaging.
+
 ## [0.6.7-rc.2] - 2026-12-27
 
 ### Changed

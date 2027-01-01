@@ -61,6 +61,45 @@ fn rejects_zero_dimensions_before_initializing_gl() {
 
 #[test]
 #[ignore = "requires an available OpenGL backend"]
+fn point_depth_cue_render_is_independent_of_bounds_camera_distance_and_scale() {
+    let point = glam::Vec3::new(12.5, 23.8, 35.6);
+    let mut scene = Scene::new();
+    scene.set_background_color([0; 3]);
+    scene.set_lighting(1., 0., 0., 1., glam::Vec3::ONE);
+    scene.recenter(point.to_array());
+    scene.set_camera_view(0., 0., 0., 20., [0.; 3], 38.);
+    scene.set_orthographic(true, Some(3.)).unwrap();
+    scene.set_depth_cue(true);
+    scene.set_depth_cue_relative_to(point.to_array(), 0., 20.).unwrap();
+    scene.add(Sphere::new((point + glam::Vec3::new(-0.8, 0., 0.)).to_array(), 0.4).color([255; 3])).unwrap();
+    scene.add(Sphere::new((point + glam::Vec3::new(0.8, 0., -10.)).to_array(), 0.4).color([255; 3])).unwrap();
+    let options = ImageOptions::new(193, 129).antialiasing(Antialiasing::None);
+    let render = |scene: &Scene| ImageRenderer::render_options(scene, &options).unwrap();
+    let baseline = render(&scene);
+    let near = *baseline.get_pixel(62, 64);
+    let far = *baseline.get_pixel(131, 64);
+    assert!(near[0] > 245, "near sphere should keep its original color: {near:?}");
+    assert!((120..145).contains(&far[0]), "far sphere should be about half faded: {far:?}");
+    scene.add(Sphere::new([1000.; 3], 1.)).unwrap();
+    for scale in [0.5, 1., 2.] {
+        scene.set_scale(scale);
+        scene.set_orthographic(true, Some(3. * scale)).unwrap();
+        for distance in [20., 40.] {
+            scene.set_camera_distance(distance);
+            let image = render(&scene);
+            for (x, expected) in [(62, near), (131, far)] {
+                let pixel = image.get_pixel(x, 64);
+                for channel in 0..4 {
+                    assert!(pixel[channel].abs_diff(expected[channel]) <= 2,
+                        "scale={scale}, distance={distance}, x={x}: {pixel:?} != {expected:?}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires an available OpenGL backend"]
 fn msaa_antialiases_geometry_and_global_or_scoped_silhouettes() {
     let settings = Silhouettes {
         color: Color::from([255, 0, 255]).0,

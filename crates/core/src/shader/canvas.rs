@@ -12,7 +12,9 @@ use eframe::{
 use glam::{EulerRot, Quat, Vec3};
 
 use crate::Scene;
-use crate::scene::{Animation, AutoRotate, DepthCue, Lighting, Multishadow, Silhouettes};
+use crate::scene::{
+    Animation, AutoRotate, DepthCue, DepthCueRange, Lighting, Multishadow, Silhouettes,
+};
 use crate::shapes::Sphere;
 use crate::shapes::SphereInstance;
 use crate::shapes::Stick;
@@ -246,14 +248,23 @@ impl SceneBounds {
         Some([near_depth, far_depth])
     }
 
-    fn depth_range(self, model: Mat4, view: Mat4, depth_cue: DepthCue) -> [f32; 2] {
-        let Some([near_depth, far_depth]) = self.eye_depth_range(model, view) else {
-            return [0.0, 1.0];
-        };
-        [
-            near_depth + (far_depth - near_depth) * depth_cue.start,
-            near_depth + (far_depth - near_depth) * depth_cue.end,
-        ]
+    fn depth_range(self, model: Mat4, view: Mat4, depth_cue: DepthCue, scale: f32) -> [f32; 2] {
+        match depth_cue.range {
+            DepthCueRange::SceneFraction { start, end } => {
+                let Some([near_depth, far_depth]) = self.eye_depth_range(model, view) else {
+                    return [0.0, 1.0];
+                };
+                [
+                    near_depth + (far_depth - near_depth) * start,
+                    near_depth + (far_depth - near_depth) * end,
+                ]
+            }
+            DepthCueRange::RelativeToPoint { point, start, end } => {
+                let eye = view * model * (Vec3::from(point) * scale).extend(1.0);
+                let depth = -eye.z;
+                [depth + start * scale, depth + end * scale]
+            }
+        }
     }
 }
 
@@ -717,6 +728,7 @@ pub(super) struct Shader {
     background_color: Vec4,
     zoom_disabled: bool,
     depth_cue: DepthCue,
+    scene_scale: f32,
     depth_cue_color: Vec3,
     silhouettes: Option<Silhouettes>,
     scoped_silhouettes: Option<ScopedSilhouettes>,
@@ -982,6 +994,7 @@ impl Shader {
                 background_color,
                 zoom_disabled: scene.zoom_disabled,
                 depth_cue: scene.depth_cue,
+                scene_scale: scene.scale,
                 depth_cue_color: scene.depth_cue.color.unwrap_or(scene.background_color),
                 silhouettes: scene
                     .silhouettes
@@ -1244,6 +1257,7 @@ impl Shader {
         self.background_color = scene_background_color(scene);
         self.zoom_disabled = scene.zoom_disabled;
         self.depth_cue = scene.depth_cue;
+        self.scene_scale = scene.scale;
         self.depth_cue_color = scene.depth_cue.color.unwrap_or(scene.background_color);
         self.silhouettes = scene
             .silhouettes
@@ -1590,7 +1604,11 @@ impl Shader {
         gl.uniform_1_i32(uniforms.render_pass.as_ref(), pass as i32);
         gl.uniform_1_i32(
             uniforms.depth_cue_enabled.as_ref(),
-            i32::from(self.depth_cue.enabled),
+            i32::from(
+                self.depth_cue.enabled
+                    && depth_cue_range.iter().all(|v| v.is_finite())
+                    && depth_cue_range[0] < depth_cue_range[1],
+            ),
         );
         gl.uniform_3_f32_slice(
             uniforms.depth_cue_color.as_ref(),
@@ -1746,9 +1764,9 @@ impl Shader {
         let ambient_light_intensity = self.camera_lighting.ambient.intensity;
         let rot = Mat3::from_mat4(u_view);
         let light_dir_world = rot.transpose() * light_dir_cam_space;
-        let depth_cue_range = self
-            .scene_bounds
-            .depth_range(self.u_model, u_view, self.depth_cue);
+        let depth_cue_range =
+            self.scene_bounds
+                .depth_range(self.u_model, u_view, self.depth_cue, self.scene_scale);
 
         unsafe {
             self.prepare_scene_geometry(gl);
@@ -2181,7 +2199,7 @@ pub struct Light {
 #[cfg(test)]
 mod tests {
     use super::{AlphaCoverage, CameraState, FrameRate, SceneBounds, SceneRenderPass};
-    use crate::scene::{DepthCue, Lighting};
+    use crate::scene::{DepthCue, DepthCueRange, Lighting};
     use glam::{Mat4, Vec3};
 
     #[test]
@@ -2290,13 +2308,53 @@ mod tests {
             Mat4::IDENTITY,
             DepthCue {
                 enabled: true,
-                start: 0.5,
-                end: 1.0,
+                range: DepthCueRange::SceneFraction {
+                    start: 0.5,
+                    end: 1.0,
+                },
                 color: None,
             },
+            1.0,
         );
 
         assert_eq!(range, [6.0, 10.0]);
+    }
+
+    #[test]
+    fn point_depth_range_tracks_view_and_scale_without_scene_bounds() {
+        let point = Vec3::new(12.5, 23.8, 35.6);
+        let cue = DepthCue {
+            enabled: true,
+            range: DepthCueRange::RelativeToPoint {
+                point: point.to_array(),
+                start: 5.,
+                end: 20.,
+            },
+            color: None,
+        };
+        let mut large_bounds = SceneBounds::empty();
+        large_bounds.include_point(Vec3::splat(-1000.));
+        large_bounds.include_point(Vec3::splat(1000.));
+        for scale in [0.5, 1., 2.] {
+            for center in [point, Vec3::new(2., -3., 4.)] {
+                let model = Mat4::from_translation(-center * scale);
+                for eye in [Vec3::new(0., 0., 8.), Vec3::new(20., 10., 30.)] {
+                    let view = glam::camera::rh::view::look_at_mat4(eye, Vec3::new(1., 2., 0.), Vec3::Y);
+                    let range = SceneBounds::empty().depth_range(model, view, cue, scale);
+                    assert_eq!(range, large_bounds.depth_range(model, view, cue, scale));
+                    let point_depth = -(view * model * (point * scale).extend(1.)).z;
+                    assert!((range[0] - point_depth - 5. * scale).abs() < 1e-4);
+                    let forward = view.inverse().transform_vector3(Vec3::NEG_Z);
+                    for offset in [0.0_f32, 5., 10., 15., 20.] {
+                        let fragment = point + forward * offset;
+                        let depth = -(view * model * (fragment * scale).extend(1.)).z;
+                        let fade = ((depth - range[0]) / (range[1] - range[0])).clamp(0., 1.);
+                        let expected = ((offset - 5.) / 15.).clamp(0., 1.);
+                        assert!((fade - expected).abs() < 1e-5);
+                    }
+                }
+            }
+        }
     }
 
     #[test]

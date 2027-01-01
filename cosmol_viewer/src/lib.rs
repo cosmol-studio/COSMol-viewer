@@ -4,7 +4,7 @@ pub use cosmol_viewer_core::shapes;
 pub use cosmol_viewer_core::{Antialiasing, ImageOptions, ImageBackground, ImageRenderer, NativeGuiViewer as Viewer};
 pub use cosmol_viewer_core::{
     RenderQuality, parser,
-    scene::{Animation, Multishadow, Scene, Silhouettes},
+    scene::{Animation, DepthCue, DepthCueRange, Multishadow, Scene, Silhouettes},
     utils,
 };
 pub use cosmolkit;

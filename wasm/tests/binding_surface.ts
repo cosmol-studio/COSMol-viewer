@@ -38,6 +38,9 @@ scientificScene.add(selectedAtoms, {kind: "sphere"});
 void [shown, selectedIds];
 
 const scene: Scene = Scene.new();
+scene.setDepthCueRelativeTo(new Float32Array([12.5, 23.8, 35.6]), -5, 15);
+// @ts-expect-error Coordinates use the generated Float32Array input contract.
+scene.setDepthCueRelativeTo([12.5, 23.8, 35.6], 5, 20);
 scene.set("sphere", Sphere.new(new Float32Array([0, 0, 0]), 1));
 scene.setBackgroundColor(new Uint8Array([255, 255, 255]));
 const animation: Animation = Animation.new(0.1, -1n, true);

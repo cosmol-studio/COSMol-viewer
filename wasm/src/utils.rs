@@ -140,34 +140,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_saved_v2_animation() {
+    fn point_depth_cue_round_trips_through_notebook_animation() {
         use cosmol_viewer_core::scene::Animation;
-        // Exported by 0.6.3 with a static scene and two populated frames.
-        let payload = concat!(
-            "CMV2:R:AQAAgD8AAIA/AACAPwAAAAAAoEEAAAAAPwAAgD8AAAEJcmVmZXJlbmNlAAAAAAAAAAAAAAAAAAAAgD8CAAAAgD8BZmYmPwAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAA",
-            "IAAIA/AACAPwAAgD8AAAAAAKBBAAAAAD8AAIA/AAABBnNhbXBsZQAAAIA/AAAAAAAAAAAAAAA/AgAAAIA/AWZmJj8AAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAKBBAAAAAD8AAIA/AAABBnNhbXBsZQAAAIA/AAAAAAAAAAAAAAA/AgAAAIA/AWZmJj8AAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAyBAE=",
-        );
-        let animation: Animation =
-            decode_notebook_payload::<_, crate::protocol::AnimationV2>(payload).unwrap();
-        assert!(
-            animation
-                .static_scene
-                .unwrap()
-                .named_shapes
-                .contains_key("reference")
-        );
-        assert_eq!(animation.frames.len(), 2);
-        assert!(
-            animation
-                .frames
-                .iter()
-                .all(|frame| frame.silhouettes.is_none()
-                    && frame.multishadow.is_none()
-                    && frame.named_shapes.contains_key("sample"))
-        );
-        assert_eq!(animation.interval, 50);
-        assert_eq!(animation.loops, 2);
-        assert!(animation.interpolate);
+        let mut scene = Scene::new();
+        scene
+            .set_depth_cue_relative_to([12.5, 23.8, 35.6], -5., 15.)
+            .unwrap();
+        scene.set_depth_cue(true);
+        let mut animation = Animation::new(0.1, 2, true);
+        animation.set_static_scene(scene.clone());
+        animation.add_frame(scene.clone());
+        let payload = encode_payload(&animation).unwrap();
+        let decoded: Animation = decode_payload(&payload).unwrap();
+        assert_eq!(decoded.static_scene.unwrap().depth_cue, scene.depth_cue);
+        assert_eq!(decoded.frames[0].depth_cue, scene.depth_cue);
     }
     use crate::protocol::ViewerCommand;
     use cosmol_viewer_core::scene::{Animation, Scene};

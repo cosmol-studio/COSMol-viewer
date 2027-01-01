@@ -99,6 +99,20 @@ impl Scene {
         self.state.lock().unwrap().set_depth_cue_color(rgb(color)?);
         Ok(())
     }
+    /// Set camera-axis offsets from a fixed point in original scene coordinates.
+    /// This replaces the fractional range without enabling depth cueing.
+    pub fn set_depth_cue_relative_to(
+        &self,
+        point: Vec<f32>,
+        start: f32,
+        end: f32,
+    ) -> Result<(), String> {
+        self.state
+            .lock()
+            .unwrap()
+            .set_depth_cue_relative_to(vector3(point)?, start, end)
+            .map_err(|error| error.to_string())
+    }
     pub fn use_black_background(&self) {
         self.state.lock().unwrap().use_black_background();
     }

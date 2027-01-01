@@ -134,8 +134,14 @@ Parameters
 scale : float
     A positive scaling factor applied uniformly to all shapes.
 "#]
-    pub fn set_scale(&mut self, scale: f32) {
+    pub fn set_scale(&mut self, scale: f32) -> PyResult<()> {
+        if !scale.is_finite() || scale <= 0.0 {
+            return Err(pyo3::exceptions::PyValueError::new_err(
+                "scene scale must be finite and positive",
+            ));
+        }
         self.inner.set_scale(scale);
+        Ok(())
     }
 
     #[doc = r#"
@@ -224,6 +230,21 @@ end : float
 "#]
     pub fn set_depth_cue_range(&mut self, start: f32, end: f32) {
         self.inner.set_depth_cue_range(start, end);
+    }
+
+    /// Set depth cue offsets along the viewing axis from a fixed original-coordinate point.
+    /// Distances use input coordinate units (usually angstroms); negative offsets are
+    /// in front of the point. Scene scale is applied automatically. This changes the
+    /// range mode, but does not enable depth cueing or follow moving objects.
+    pub fn set_depth_cue_relative_to(
+        &mut self,
+        point: [f32; 3],
+        start: f32,
+        end: f32,
+    ) -> PyResult<()> {
+        self.inner
+            .set_depth_cue_relative_to(point, start, end)
+            .map_err(|error| pyo3::exceptions::PyValueError::new_err(error.to_string()))
     }
 
     #[doc = r##"

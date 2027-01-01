@@ -216,6 +216,13 @@ binding_contract! {
             javascript: Projection::supported("Scene.setDepthCueColor", &[Browser]),
         },
         {
+            semantic_id: "Scene.set_depth_cue_relative_to", rust: crate::scene::Scene::set_depth_cue_relative_to,
+            signature: fn(scene: &mut crate::scene::Scene, point: [f32; 3], start: f32, end: f32) -> Result<(), crate::scene::SceneError>, receiver: mutable, platforms: &[Native, Browser],
+            python: Projection::supported("Scene.set_depth_cue_relative_to", &[Native, Notebook]),
+            javascript: Projection::supported("Scene.setDepthCueRelativeTo", &[Browser]),
+            notes: "Fixed point and signed camera-axis offsets use original scene coordinates; scene scale is applied automatically. Replaces the range mode without enabling depth cueing.",
+        },
+        {
             semantic_id: "Scene.use_black_background", rust: crate::scene::Scene::use_black_background,
             signature: fn(scene: &mut crate::scene::Scene), receiver: mutable, platforms: &[Native, Browser],
             python: Projection::supported("Scene.use_black_background", &[Native, Notebook]),

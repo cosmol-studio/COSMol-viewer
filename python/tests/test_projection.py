@@ -7,6 +7,24 @@ import cosmol_viewer as cv
 
 
 class ProjectionTests(unittest.TestCase):
+    def test_point_depth_cue_validates_without_mutating_the_scene_on_error(self):
+        scene = cv.Scene()
+        scene.set_depth_cue_relative_to([12.5, 23.8, 35.6], -5, 15)
+        before = repr(scene)
+        for point, start, end in [([float("nan"), 0, 0], 0, 1),
+                                  ([0, 0, 0], 1, 1),
+                                  ([0, 0, 0], 5, -5),
+                                  ([0, 0, 0], 0, float("inf"))]:
+            with self.subTest(point=point, start=start, end=end), self.assertRaises(ValueError):
+                scene.set_depth_cue_relative_to(point, start, end)
+            self.assertEqual(repr(scene), before)
+        for scale in [0, -1, float("nan"), float("inf")]:
+            with self.subTest(scale=scale), self.assertRaises(ValueError):
+                scene.set_scale(scale)
+            self.assertEqual(repr(scene), before)
+        scene.set_depth_cue_range(0.5, 1)
+        self.assertNotEqual(repr(scene), before)
+
     def test_shape_inputs_snapshot_and_failed_replacement_is_atomic(self):
         scene = cv.Scene()
         sphere = cv.Sphere([0, 0, 0], 1)

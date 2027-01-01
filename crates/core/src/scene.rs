@@ -237,6 +237,10 @@ pub enum SceneError {
     InvalidSilhouetteColor,
     #[error("Multishadow directions must be between 8 and 64")]
     InvalidMultishadowDirections,
+    #[error("depth cue point and offsets must be finite and start < end")]
+    InvalidDepthCueReference,
+    #[error("scene scale must be finite and positive")]
+    InvalidScale,
 }
 
 impl Default for Scene {
@@ -393,7 +397,14 @@ impl Scene {
         self.scene_center = center;
     }
 
+    /// Set a finite, positive scale applied uniformly to original coordinates.
+    ///
+    /// Panics if `scale` is not finite and positive.
     pub fn set_scale(&mut self, scale: f32) {
+        assert!(
+            scale.is_finite() && scale > 0.0,
+            "scene scale must be finite and positive"
+        );
         self.scale = scale;
     }
 
@@ -433,7 +444,7 @@ impl Scene {
         self.depth_cue.enabled = enabled;
     }
 
-    /// Set the fractional depth cue range.
+    /// Set the fractional depth cue range, replacing any point-relative range.
     ///
     /// `start` and `end` are fractions of the current scene depth range. Dimming
     /// begins at `start` and reaches the cue color at `end`. The default range is
@@ -447,8 +458,33 @@ impl Scene {
         if !(0.0..=1.0).contains(&start) || !(0.0..=1.0).contains(&end) || start >= end {
             panic!("depth cue range must satisfy 0.0 <= start < end <= 1.0");
         }
-        self.depth_cue.start = start;
-        self.depth_cue.end = end;
+        self.depth_cue.range = DepthCueRange::SceneFraction { start, end };
+    }
+
+    /// Fade by camera-axis distance from a fixed point in original scene coordinates.
+    ///
+    /// Offsets use the input coordinate units (typically angstroms), before scene
+    /// scaling. Positive offsets are behind the point; negative offsets are in
+    /// front. This replaces the fractional range without changing the enabled
+    /// state or cue color. The point does not automatically follow moving objects.
+    pub fn set_depth_cue_relative_to(
+        &mut self,
+        point: [f32; 3],
+        start: f32,
+        end: f32,
+    ) -> Result<(), SceneError> {
+        if !point.iter().all(|v| v.is_finite())
+            || !start.is_finite()
+            || !end.is_finite()
+            || start >= end
+        {
+            return Err(SceneError::InvalidDepthCueReference);
+        }
+        if !self.scale.is_finite() || self.scale <= 0.0 {
+            return Err(SceneError::InvalidScale);
+        }
+        self.depth_cue.range = DepthCueRange::RelativeToPoint { point, start, end };
+        Ok(())
     }
 
     /// Set an explicit depth cue color.
@@ -681,11 +717,22 @@ impl Default for AutoRotate {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, Copy)]
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub enum DepthCueRange {
+    /// Fractions of the current scene bounds' camera-space depth range.
+    SceneFraction { start: f32, end: f32 },
+    /// Camera-axis offsets from a fixed point, in original scene coordinates.
+    RelativeToPoint {
+        point: [f32; 3],
+        start: f32,
+        end: f32,
+    },
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
 pub struct DepthCue {
     pub enabled: bool,
-    pub start: f32,
-    pub end: f32,
+    pub range: DepthCueRange,
     #[serde(default)]
     pub color: Option<Vec3>,
 }
@@ -694,8 +741,10 @@ impl Default for DepthCue {
     fn default() -> Self {
         Self {
             enabled: false,
-            start: 0.5,
-            end: 1.0,
+            range: DepthCueRange::SceneFraction {
+                start: 0.5,
+                end: 1.0,
+            },
             color: None,
         }
     }

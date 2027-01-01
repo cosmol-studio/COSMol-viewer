@@ -27,6 +27,28 @@ retain their own references. Failed replacements preserve the old content and
 ownership. ``recenterOn`` stores only the center. After all owners release an
 import, passing the CK object again imports its current data.
 
+Depth cueing
+------------
+
+.. code-block:: javascript
+
+   const center = new Float32Array([12.5, 23.8, 35.6]);
+   scene.recenter(center);
+   scene.setDepthCue(true);
+   scene.setDepthCueRelativeTo(center, 5, 20);
+
+This fades geometry by camera-axis distance behind a fixed original-coordinate
+point, independently of scene bounds. Offsets use input coordinate units
+(typically angstroms), and scene scale is applied automatically. Negative
+offsets are in front of the point. For example, ``-5, 15`` starts fading 5 units
+in front and reaches the cue color 15 units behind it.
+
+The point does not automatically follow moving objects. Calling
+``setDepthCueRange(0.5, 1)`` restores scene-fraction mode. Range setters do not
+enable depth cueing. Coordinates and offsets must be finite, ``start < end``;
+scene scale must be finite and positive. Geometry opacity and silhouette colors
+are unaffected. Depth cueing remains disabled by default.
+
 Molecular colors
 ----------------
 

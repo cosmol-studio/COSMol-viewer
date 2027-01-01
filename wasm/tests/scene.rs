@@ -54,3 +54,31 @@ fn invalid_geometry_and_vectors_leave_the_scene_usable() {
         .unwrap();
     assert_eq!(scene.shape_count(), 1);
 }
+
+#[test]
+fn point_depth_cue_uses_original_coordinates_and_preserves_mode_on_errors() {
+    let scene = Scene::new();
+    scene
+        .set_depth_cue_relative_to(vec![12.5, 23.8, 35.6], -5., 15.)
+        .unwrap();
+    let before = state(&scene);
+    assert_eq!(
+        before["depth_cue"]["range"]["RelativeToPoint"]["start"],
+        -5.
+    );
+    assert!(!before["depth_cue"]["enabled"].as_bool().unwrap());
+    for (point, start, end) in [
+        (vec![0., 0.], 0., 1.),
+        (vec![f32::NAN; 3], 0., 1.),
+        (vec![0.; 3], 1., 1.),
+        (vec![0.; 3], 0., f32::INFINITY),
+    ] {
+        assert!(scene.set_depth_cue_relative_to(point, start, end).is_err());
+        assert_eq!(state(&scene), before);
+    }
+    scene.set_depth_cue_range(0.5, 1.).unwrap();
+    assert_eq!(
+        state(&scene)["depth_cue"]["range"]["SceneFraction"]["start"],
+        0.5
+    );
+}

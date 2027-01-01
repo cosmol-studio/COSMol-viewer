@@ -259,6 +259,18 @@ test("JS creates and modifies real Scene/Animation state without transport paylo
     scene.setAutoRotate(true, 20);
     scene.setCameraView(0, 0, 0, 35, new Float32Array([0, 0, 0]), 15);
     scene.setDepthCueRange(0.2, 0.8);
+    scene.setDepthCueRelativeTo(new Float32Array([12.5, 23.8, 35.6]), -5, 15);
+    const depthCue = JSON.parse(scene.toJson()).depth_cue;
+    assert.deepEqual(depthCue.range.RelativeToPoint.start, -5);
+    assert.deepEqual(depthCue.range.RelativeToPoint.end, 15);
+    assert.equal(depthCue.enabled, false);
+    assert.throws(() => scene.setDepthCueRelativeTo(new Float32Array([0, 0]), 0, 1));
+    assert.throws(() => scene.setDepthCueRelativeTo(new Float32Array([NaN, 0, 0]), 0, 1));
+    assert.throws(() => scene.setDepthCueRelativeTo(new Float32Array(3), 0, Infinity));
+    assert.throws(() => scene.setDepthCueRelativeTo(new Float32Array(3), 5, -5));
+    assert.deepEqual(JSON.parse(scene.toJson()).depth_cue, depthCue);
+    scene.setDepthCueRange(0.2, 0.8);
+    assert.equal(JSON.parse(scene.toJson()).depth_cue.range.SceneFraction.start, 0.2);
     assert.equal(scene.shapeCount(), 2);
     const animation = binding.Animation.new(0.1, -1n, false);
     animation.addFrame(scene);

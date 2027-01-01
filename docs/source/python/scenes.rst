@@ -91,6 +91,27 @@ Use ``set_depth_cue_color()`` to choose a different cue color. Transparent
 interactive canvases are enabled with ``set_transparent_background(True)``;
 static exports can independently request a transparent output background.
 
+To anchor the range to a ligand instead of the whole scene's bounding box:
+
+.. code-block:: python
+
+   center = [12.5, 23.8, 35.6]  # Original molecular coordinates.
+   scene.recenter(center)
+   scene.set_depth_cue(True)
+   scene.set_depth_cue_relative_to(center, 5.0, 20.0)
+
+Offsets are signed distances along the camera's viewing direction, in input
+coordinate units (typically angstroms). Here, fading starts 5 units behind the
+point and reaches the cue color at 20 units. Negative offsets start in front of
+the point. Scene scale is applied automatically; camera movement and additional
+distant objects do not change the reference-relative distances.
+
+The point is fixed; update it when an animated ligand moves. Calling
+``set_depth_cue_range()`` switches back to scene fractions. Neither range setter
+enables depth cueing. All coordinates and offsets must be finite, ``start < end``,
+and scene scale must be finite and positive. Depth cueing changes geometry color;
+it does not change opacity or fade silhouette outlines.
+
 Lighting
 --------
 
