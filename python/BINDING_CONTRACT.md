@@ -95,9 +95,11 @@ stubs, checks all exported runtime methods against declarations, runs behavioral
 regressions and checks typed consumers. The contract registry remains a semantic
 cross-language audit; it does not manufacture Python signatures or types.
 
-Wheel and editable builds use `maturin --generate-stubs`, extracting from the
-binary being packaged. PEP 517 enables this automatically. Generated files are
-outputs, never additional API sources. See [DEV.md](DEV.md) for commands.
+Generate `python/cosmol_viewer.pyi` once with `python python/build.py`
+before packaging. The extractor reads the development extension while its
+PyO3 symbols are available. Wheels, editable installs and source distributions
+reuse the generated declaration. PEP 517 builds the native renderer and
+forwards the caller's options to maturin. See [DEV.md](DEV.md) for commands.
 
 Styles are optional. The core owns all defaults: Molecule uses BallAndStick and
 Protein uses Cartoon. Atom selections use Sphere regardless of their source,

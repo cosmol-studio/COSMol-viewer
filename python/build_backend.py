@@ -32,22 +32,12 @@ def _prepare_renderer(config_settings, editable=False):
 
 def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
     _prepare_renderer(config_settings)
-    return maturin.build_wheel(wheel_directory, _with_generated_stubs(config_settings), metadata_directory)
+    return maturin.build_wheel(wheel_directory, config_settings, metadata_directory)
 
 
 def build_editable(wheel_directory, config_settings=None, metadata_directory=None):
     _prepare_renderer(config_settings, editable=True)
-    return maturin.build_editable(wheel_directory, _with_generated_stubs(config_settings), metadata_directory)
-
-
-def _with_generated_stubs(config_settings):
-    """Extract the declarations from the same binary that enters the wheel."""
-    settings = dict(config_settings or {})
-    arguments = list(maturin.get_maturin_pep517_args(config_settings))
-    if "--generate-stubs" not in arguments:
-        arguments.append("--generate-stubs")
-    settings["maturin.build-args"] = arguments
-    return settings
+    return maturin.build_editable(wheel_directory, config_settings, metadata_directory)
 
 
 build_sdist = maturin.build_sdist

@@ -34,7 +34,7 @@ the published COSMolKit runtime dependency (`cosmolkit`) into that environment.
 This does not install COSMol Viewer; the next section compiles and installs it.
 
 ```sh
-python -m pip install "maturin==1.15.0" uv basedpyright "cosmolkit==0.6.6"
+python -m pip install "maturin==1.15.0" uv basedpyright "cosmolkit==0.7.0rc1"
 ```
 
 ## Build and install for development
@@ -51,63 +51,44 @@ This produces `wasm/pkg/cosmol_viewer_wasm.js` and
 its build does not invoke wasm-pack. npm package preparation is not required for
 Python or Notebook use. See [WASM development](../wasm/DEV.md) for release flags.
 
-Next build the native renderer, then compile and install the Python extension:
+## Generate and check declarations
 
-The extension install includes type declaration generation:
-`maturin develop --generate-stubs` compiles the extension, extracts `.pyi`
-declarations from the compiled binary, then installs both into the active Python
-environment. You do not need to generate `python/cosmol_viewer.pyi` first.
-
-```sh
-python python/build_native_viewer.py
-maturin develop --uv --locked --generate-stubs --manifest-path python/Cargo.toml
-python -c "import cosmol_viewer as cv; print(cv.__file__); print(cv.Scene())"
-```
-
-`build_native_viewer.py` builds `cosmol-viewer-native` and copies it into
-`python/cosmol_viewer_native/` for packaging. `maturin develop` builds the PyO3
-extension, generates type declarations from that binary and installs the package
-into the active Python environment. Direct maturin commands do not invoke
-`build_backend.py`, so the native-renderer command must run first.
-
-After Python binding changes, rerun `maturin develop`. After core/renderer changes,
-rerun both commands. After Notebook/WASM changes, rebuild WASM before compiling
-the extension so it embeds the new assets.
-
-## Update repository stubs and run contributor checks
-
-The development install above is complete, including its installed type
-declarations. This section is a separate contributor workflow for updating the
-tracked `python/cosmol_viewer.pyi` and checking binding changes; it is not a
-prerequisite for `maturin develop` and does not have to run after it either.
-
-Both workflows generate declarations from a compiled extension. Their purposes
-and destinations differ:
-
-| Command | Purpose | Type declaration destination |
-| --- | --- | --- |
-| `maturin develop --generate-stubs` | Build and install for local use | Installed Python package |
-| `python python/build.py --install-extractor --check` | Update tracked declarations and test the bindings | `python/cosmol_viewer.pyi`, also staged with the extension under `target/python-bindings/package/` for tests |
-
-After changing Rust/PyO3 declarations or typed converters, run the following to
-build the checkout extension, regenerate the tracked `.pyi`, and run runtime and
-type checks. The script builds the extension itself before extracting its types:
+From a fresh checkout, generate the stub after building the browser assets.
+The first command installs the extractor matching the workspace PyO3 version
+and runs it on the development extension.
 
 ```sh
-python python/build.py --install-extractor --check
+python python/build.py --install-extractor
 ```
 
-`--install-extractor` installs the official pyo3-introspection version matching
-PyO3 into `target/pyo3-tools/`. On subsequent runs it can be omitted:
+After changing bindings, regenerate the stub and run runtime, registry and
+consumer type checks with the same command plus `--check`. Once the extractor
+is installed, use:
 
 ```sh
 python python/build.py --check
 ```
 
-This stages the extension and stub under `target/python-bindings/package/` for
-the tests. It does not install the package into the active environment or build
-the native renderer. Use `maturin develop` above to update your installed package.
-The generated `.pyi` must not be edited manually.
+The generated `python/cosmol_viewer.pyi` is ignored by Git. The extension and
+stub are also staged under `target/python-bindings/package/` for tests.
+This step leaves the installed package unchanged. Keep declaration extraction
+separate from release builds because release binaries strip inspection symbols.
+
+## Install the development build
+
+With the browser assets and stub ready, build the native renderer and install
+the extension into the active environment:
+
+```sh
+python python/build_native_viewer.py
+maturin develop --uv --locked --manifest-path python/Cargo.toml
+python -c "import cosmol_viewer as cv; print(cv.__file__); print(cv.Scene())"
+```
+
+Direct maturin commands use the executable staged by
+`build_native_viewer.py` in `python/cosmol_viewer_native/`. Rebuild it after
+core or renderer changes. Rebuild the browser assets after Notebook or WASM
+changes. Rerun the install after rebuilding assets or updating the bindings.
 
 Native window lifecycle tests are opt-in. After the development install, run:
 
@@ -118,11 +99,12 @@ python python/tests/test_native_viewer.py --gui
 ## Build a release wheel
 
 Build the release WASM assets first using [WASM development](../wasm/DEV.md#build-wasm),
-then build the native executable and wheel with the release profile:
+then generate the stub once and build the release artifacts:
 
 ```sh
+python python/build.py
 python python/build_native_viewer.py --release
-maturin build --release --locked --generate-stubs --manifest-path python/Cargo.toml --out dist
+maturin build --release --locked --manifest-path python/Cargo.toml --out dist
 ```
 
 The wheel is written to `dist/` and contains the extension, generated declarations
@@ -130,14 +112,14 @@ and native renderer. The Notebook assets are embedded in the extension.
 
 ## Install through pip
 
-For an editable install that invokes the package build backend automatically:
+After generating the browser assets and stub in a checkout, pip can build
+the native renderer and install the extension together:
 
 ```sh
 python -m pip install --editable ./python
 ```
 
-After the WASM build, this is an alternative to the two explicit development
-build commands. `python/build_backend.py` builds the native renderer and delegates
-to maturin with stub generation enabled. pip installs the pinned maturin version
-in its isolated build environment. Rerun the install after Rust or embedded WASM
-changes; an editable install does not recompile Rust automatically.
+The PEP 517 backend stages the renderer and delegates packaging to maturin.
+Rerun the install after Rust or embedded WASM changes. Published source
+distributions already include the browser assets and generated stub, so
+installing one requires no separate stub generation.

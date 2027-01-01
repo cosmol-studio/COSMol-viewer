@@ -469,7 +469,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer"
-version = "0.6.7-rc.2"
+version = "0.7.0-rc.1"
 dependencies = [
  "cosmol_viewer_core",
  "cosmolkit",
@@ -478,7 +478,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer_core"
-version = "0.6.7-rc.2"
+version = "0.7.0-rc.1"
 dependencies = [
  "bytemuck",
  "compile-time",
@@ -505,7 +505,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer_derive"
-version = "0.6.7-rc.2"
+version = "0.7.0-rc.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -514,7 +514,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer_python"
-version = "0.6.7-rc.2"
+version = "0.7.0-rc.1"
 dependencies = [
  "base64",
  "cosmol_viewer_core",
@@ -527,7 +527,7 @@ dependencies = [
 
 [[package]]
 name = "cosmol_viewer_wasm"
-version = "0.6.7-rc.2"
+version = "0.7.0-rc.1"
 dependencies = [
  "base64",
  "cosmol_viewer_core",
@@ -565,9 +565,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "38acd8f5fc47a015b785f6ba50bba72e92a258bbeb59e2788a1f05f011fe0824"
+checksum = "b17cdb8a4692c84fc13655cc19f43ecd1020c6a55e387f87b95adce5ba3a2a83"
 dependencies = [
  "cosmolkit-alignment",
  "cosmolkit-batch",
@@ -586,9 +586,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-alignment"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e4332463b3dca40e4e82519032e2047c942080f8a6f64394304dac36e79fb69"
+checksum = "ed08b9dcc6648dcbda68dbe04505193e265fc343489b6860a701fec784b1ff01"
 dependencies = [
  "cosmolkit-core",
  "cosmolkit-macros",
@@ -600,9 +600,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-batch"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec6fdf89e3b3c75e48e0f720e1af71d50c7f10dc9b08163d57f8355053fb0dcc"
+checksum = "9095d2bd662653303e860adc135e85b879cd4790a4a0cd9927da4c5a5db2100d"
 dependencies = [
  "cosmolkit-io",
  "cosmolkit-macros",
@@ -614,9 +614,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-bio"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8c9d331c71f74761d4d8f2318a43c54ccfb266841c88d136f1ad56b69909fc1f"
+checksum = "eb352b833996968f410dd3bd03756c81e93f7287d9d958ed729459529955a4fb"
 dependencies = [
  "compact_str",
  "cosmolkit-macros",
@@ -627,9 +627,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-conformer"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d75611c1fc1daaf4972c100184da9f4df235f7a6ef29ccfdbd8cbaae3d0bd533"
+checksum = "ca52352c07db46314af577ff5688cd9bbb814e0cb7c88053b6b437e99a66a71f"
 dependencies = [
  "cosmolkit-alignment",
  "cosmolkit-core",
@@ -646,9 +646,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-core"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c9d3771785c2df3b33769bd00d032e8d2df7e4f101d3b7c4e746a700ff6ea2ad"
+checksum = "a275e1af7348ae8c8883313ad964e4ca9173bb1a4d94e3fb61aa460796eafca1"
 dependencies = [
  "cosmolkit-macros",
  "cosmolkit-model",
@@ -660,9 +660,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-cx"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9632b96a68cff40e0c2116e6106e347e41ad1cf3fa9af653cc8e58f31b98703a"
+checksum = "330c19f952a0cdd469de92979a2f7bb987a91e396ff6fe145c29be41aa456280"
 dependencies = [
  "cosmolkit-core",
  "cosmolkit-model",
@@ -670,9 +670,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-depict"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8d1cd27dd9fab64c77fdbdc9315105d765cc905c05ae5d75cf10816367fcd0b8"
+checksum = "67102cd78a23c2f9598cd019bf43f60d3e566dfe4c55513d2a9c4033d6603875"
 dependencies = [
  "cosmolkit-core",
  "cosmolkit-macros",
@@ -687,9 +687,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-forcefields"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9c68c2c084bfffc5691adca1d5f425300725e7317c72ec9deb167a870970a21f"
+checksum = "55cd4935dba1d8104eafb35777192d433d5b1bd4874ee8d78575155b9ce372f0"
 dependencies = [
  "cosmolkit-core",
  "cosmolkit-macros",
@@ -700,9 +700,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-io"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67d3d6b7347bee4a4145c8e6e7e5528c6b56f0e19ef58cce88f86e036e95df1e"
+checksum = "e84e95bcd339919f4d33e158585d36bc56e8a5c47e3beea4d5efb1437e728937"
 dependencies = [
  "compact_str",
  "cosmolkit-bio",
@@ -720,9 +720,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-macros"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8bb9179d3ea1d5ea012025077cd4cd8c0b893c46bcebeb957d174b5f45ebd301"
+checksum = "703579c33f026fe8aadc454ec475e027c09f9a701d3147252e720f58c5010938"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -731,9 +731,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-model"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff6ebe3671d35b050a751ee6c86b41c4b8d46cbf51afaabbf6b123589f6a8c17"
+checksum = "d555f7ab5c51a57f98b31b014052ceedae762caf18cd4bd3de98d97e227a7e6e"
 dependencies = [
  "cosmolkit-types",
  "serde_json",
@@ -742,18 +742,18 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-ringdecomposer"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "51ce588500e994e46cb64feed45bce81003b97ef58f93cf597772ceddba70211"
+checksum = "920e983027e505c19c5b6b1e1c2121252f78a3b645cc8eaff6f4e770fd0d7e59"
 dependencies = [
  "thiserror 2.0.24",
 ]
 
 [[package]]
 name = "cosmolkit-search"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f4525069580a8a788546bffb55cc6acf760f299435017b87280405e99606e150"
+checksum = "0fb354e42036eadfa93b0a0853f6cc178c37e9b3f4dd965e29952343b213ad09"
 dependencies = [
  "cosmolkit-core",
  "cosmolkit-cx",
@@ -767,9 +767,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-smiles"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a2c9c0eb52d94ded3309f4bacf59698f47711997dae89c96ce5f70962490e44a"
+checksum = "d0f7c2901096ac0a587a70025dfdd1990c2bbe347ba2ac6ac6e3d52c276ef09d"
 dependencies = [
  "cosmolkit-core",
  "cosmolkit-cx",
@@ -781,9 +781,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-stereo"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ebb431d7f22144abc4760e79d42269dcd87fc65af7922a05cb7d7e2376c8b312"
+checksum = "1b5c2eb33395b4f30e347765306e8b238db441b008d66998f8a6bb05784e5128"
 dependencies = [
  "cosmolkit-core",
  "cosmolkit-macros",
@@ -794,9 +794,9 @@ dependencies = [
 
 [[package]]
 name = "cosmolkit-types"
-version = "0.6.6"
+version = "0.7.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "290da3d7969bfac21a2110073a05d28b79a9f2c98508f4825a1aff507dabbb0f"
+checksum = "d1b04395d6261b2cfbd47680d76e0a2fe6750086c5176170ac18609c4c7a688c"
 dependencies = [
  "hashify",
  "serde",
@@ -1457,9 +1457,9 @@ dependencies = [
 
 [[package]]
 name = "glam"
-version = "0.34.3"
+version = "0.34.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "627003914c6057c9c8f0832ee4f870b5a4f599d0cfa83f4072675114860cd0ff"
+checksum = "b93da4f759d49f7398a60c73c09a2a417115ca8056950037a3a7a8fa236ae73c"
 dependencies = [
  "bytemuck",
  "serde_core",

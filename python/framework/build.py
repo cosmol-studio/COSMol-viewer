@@ -17,15 +17,13 @@ import tempfile
 import tomllib
 
 
-def build_extension(manifest: Path, workspace: Path, *, release: bool = False) -> Path:
+def build_extension(manifest: Path, workspace: Path) -> Path:
     metadata = tomllib.loads(manifest.read_text(encoding="utf-8"))
     name = metadata["lib"]["name"]
     command = [
         "cargo", "build", "--locked", "--manifest-path", str(manifest),
         "--message-format=json-render-diagnostics",
     ]
-    if release:
-        command.append("--release")
     result = subprocess.run(
         command, cwd=workspace, env={**os.environ, "PYO3_PYTHON": sys.executable},
         text=True, encoding="utf-8", stdout=subprocess.PIPE,

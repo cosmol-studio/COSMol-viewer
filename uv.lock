@@ -270,7 +270,7 @@ dev = [
 [package.metadata.requires-dev]
 dev = [
     { name = "basedpyright", specifier = ">=1.31" },
-    { name = "cosmolkit", specifier = "==0.6.6" },
+    { name = "cosmolkit", specifier = "==0.7.0rc1" },
     { name = "furo", specifier = ">=2024.8.6" },
     { name = "maturin", specifier = "==1.15.0" },
     { name = "playwright", specifier = "==1.63.0" },
@@ -281,28 +281,28 @@ dev = [
 
 [[package]]
 name = "cosmolkit"
-version = "0.6.6"
+version = "0.7.0rc1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/88/95/1a229bff58ae2f191950302e4d0496dd81a603886694260c885944e1c6d2/cosmolkit-0.6.6.tar.gz", hash = "sha256:b034acd3b939ec39348e8acfcf1ab9602d8f433742db81d26bacb0b716e2e98e", size = 14614217, upload-time = "2026-12-20T03:32:20.028Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fd/7b/a162e8a18d98c0c0235dbf3f6bbce22ce9853efd1cc301c8f19a0af188f2/cosmolkit-0.7.0rc1.tar.gz", hash = "sha256:02770098aa4a750495ad44e49b66263cdc501ec2676fbd7a3379627e5679f3cf", size = 14758605, upload-time = "2027-01-01T07:31:51.368Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9e/11/49189720413224ce869d7d37a27d4a4bf38e8752aac42a8bcf339b32a779/cosmolkit-0.6.6-cp312-abi3-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl", hash = "sha256:009ab8233ec623a7a0513bf2067a177613ac5f77d1d615a2ca500df83b12697d", size = 38492045, upload-time = "2026-12-20T03:31:48.63Z" },
-    { url = "https://files.pythonhosted.org/packages/e3/9a/c6c0de04094b98b0be2002e5b015fb0d8431d0149683dc146a19af7f71cb/cosmolkit-0.6.6-cp312-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:f7c24947f9204de3a4bec4bac87fbea86ad8821c98b653ba288e2c0972e8870f", size = 19803851, upload-time = "2026-12-20T03:31:50.889Z" },
-    { url = "https://files.pythonhosted.org/packages/68/79/32fc7d9e197406fc554cd547dc043cc405df3c4997aed153838d4a13e1b9/cosmolkit-0.6.6-cp312-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:bba396152edf61dd246ac0288fcf4ff841f43331a7fdeeb3dab9f0b97b582998", size = 20910719, upload-time = "2026-12-20T03:31:53.269Z" },
-    { url = "https://files.pythonhosted.org/packages/40/00/0285c440af293b8cfe58ad936f2f88eb88bff14a43c08c68d2b075b37c3d/cosmolkit-0.6.6-cp312-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:c429dee9e0d100c2a55d8f8669ae4b195b89e7842d1ec81327769c93dad3edd7", size = 19868939, upload-time = "2026-12-20T03:31:55.116Z" },
-    { url = "https://files.pythonhosted.org/packages/4c/ca/111b45572a0d3bf3ae080b9b3c6c4bf2369be75d492e288d360d93862794/cosmolkit-0.6.6-cp312-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:d38d694ac1ba8e1a765c4cefa334c51e947797cf5477af8e01766ca510506d2d", size = 21103289, upload-time = "2026-12-20T03:31:57.452Z" },
-    { url = "https://files.pythonhosted.org/packages/71/ec/3e784126cfedb57348e479931468d9acee5bff1295c8d4ca1a288765efdb/cosmolkit-0.6.6-cp312-abi3-win_amd64.whl", hash = "sha256:4113d5c6573f431c12117f7e359bd8e162e6969727abfb5134e5b53b7fe81355", size = 19999439, upload-time = "2026-12-20T03:31:59.808Z" },
-    { url = "https://files.pythonhosted.org/packages/57/f8/4417358eabfe3b28a86b0e39239f611d8ed689a63379ff1122d8d9453dd0/cosmolkit-0.6.6-cp312-abi3-win_arm64.whl", hash = "sha256:874831c38c3ba6ff31542a5cdbffef598d93bd4849572ebe54f04f2207cca850", size = 18514913, upload-time = "2026-12-20T03:32:02.046Z" },
-    { url = "https://files.pythonhosted.org/packages/30/58/73653ac5e4330c26a152908c1ea6a5277d6bba00c6daab29817bb75064c4/cosmolkit-0.6.6-cp39-abi3-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl", hash = "sha256:d10fbe5243e62dffa80ac4173974467aef65b4e702d4a02caed1b71f3125e7f1", size = 38707841, upload-time = "2026-12-20T03:32:04.572Z" },
-    { url = "https://files.pythonhosted.org/packages/54/a6/1e974552657e8364e91e72c443ebabdee94d662e625e1ba66a12c8fc8014/cosmolkit-0.6.6-cp39-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:004d01b2f63d9818842e6f97069335ef719196bcaf4bca09de89c310fc2a1ef1", size = 19696116, upload-time = "2026-12-20T03:32:07.166Z" },
-    { url = "https://files.pythonhosted.org/packages/39/04/592d470288a1571d4996c709bb99bc29fc94ee47c76832c4e598886ff2f3/cosmolkit-0.6.6-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:02f2547dca70153d3806435201fb0a55c9a3057bd06509be17139f658d10267d", size = 20783513, upload-time = "2026-12-20T03:32:09.123Z" },
-    { url = "https://files.pythonhosted.org/packages/70/40/58b1a3bb1458667b5a73a3a69f7e63dd46003c384b447bbe2cfd16faa63a/cosmolkit-0.6.6-cp39-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:cacf561b422f017261a87c69ae8e9ecd14ece4ae33a4c423efdb31f72fde79e2", size = 19757874, upload-time = "2026-12-20T03:32:11.52Z" },
-    { url = "https://files.pythonhosted.org/packages/03/49/006b27369d8c73846d51d77eb238dd703852bfc35d92ace2735d80fbf737/cosmolkit-0.6.6-cp39-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:a7d11898d6d6e5fd0cb6aa74ae0efc5fcc9e41eac6814d536a9c40a910d4848b", size = 20973328, upload-time = "2026-12-20T03:32:13.574Z" },
-    { url = "https://files.pythonhosted.org/packages/bf/76/c1437a1117dd4d34a0e5d2fea7d934bbccc2aabdecc9a38b9d230b8f1e76/cosmolkit-0.6.6-cp39-abi3-win_amd64.whl", hash = "sha256:e5795898e1eee0bbe873df40496fe288f79cbb490532c7cfbe9923b42903f2a1", size = 19839606, upload-time = "2026-12-20T03:32:15.681Z" },
-    { url = "https://files.pythonhosted.org/packages/2c/06/99937f81c63948cd5cacbec89722adf8a7b76c3704a862ae6398ee8b03b3/cosmolkit-0.6.6-cp39-abi3-win_arm64.whl", hash = "sha256:4f2a5c03e9d470f8ec5130a8380c1b9e0809d619e75dd136ca6c8004488bf51c", size = 18441512, upload-time = "2026-12-20T03:32:17.961Z" },
+    { url = "https://files.pythonhosted.org/packages/ac/a5/178a789107e7db0a53b5ea20339b212e8262f0768b582b62b864d7585446/cosmolkit-0.7.0rc1-cp312-abi3-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl", hash = "sha256:cd1e100e7c75e1978345dbe03cdc3a6810c8480bd228521211dcbd38cda54d2c", size = 38856715, upload-time = "2027-01-01T07:31:09.117Z" },
+    { url = "https://files.pythonhosted.org/packages/34/0e/e85e2a88107dd857240b6d8fb476a831f27ae97bde8e1f2fc5340d5f35b7/cosmolkit-0.7.0rc1-cp312-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:2bd03709582408c60671efddc2f64565a493cbb6052d9317c8cc7cef3298d088", size = 19590160, upload-time = "2027-01-01T07:31:12.438Z" },
+    { url = "https://files.pythonhosted.org/packages/31/0e/ca195d13831a41cc0b586ec456a4231227f5588e5e0ca9e1cf3dc5a8b9c9/cosmolkit-0.7.0rc1-cp312-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:f99483241f87adfbb271a82e869e52d8eab26ca692fbf1737f7d73c0216c938c", size = 20654666, upload-time = "2027-01-01T07:31:15.085Z" },
+    { url = "https://files.pythonhosted.org/packages/b2/b3/a87305de07fce59d4bfd822ee631bb8923398ae2c64d46617e591d442fd3/cosmolkit-0.7.0rc1-cp312-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:9f5bf5485642b196825e55cf6c728eb187b3b32baa14ecbd6da8610616be7344", size = 19663576, upload-time = "2027-01-01T07:31:18.255Z" },
+    { url = "https://files.pythonhosted.org/packages/ac/1a/61b8303d953fa1ac62fd88ef9b3fb6c542df32d6c4603aca9bfb5940e6a3/cosmolkit-0.7.0rc1-cp312-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:1cda16e1d0aa6f0acdc87cf879f3e5b6b405b1c1c7c90337753fc3c131cc0684", size = 20862176, upload-time = "2027-01-01T07:31:21.195Z" },
+    { url = "https://files.pythonhosted.org/packages/cc/64/3e78a9a29096c7bd766b66605aab2aaa059874b0bc600a094e9c94c82afa/cosmolkit-0.7.0rc1-cp312-abi3-win_amd64.whl", hash = "sha256:64fa604337ea62cfaa1ddbaef5fa1842a1905d4f55d7dde31816983237357ab3", size = 20186466, upload-time = "2027-01-01T07:31:24.044Z" },
+    { url = "https://files.pythonhosted.org/packages/33/84/ba9c3c79cedda339ccebdbb6153eeeceaff70ad5c0b77699cecb7255340f/cosmolkit-0.7.0rc1-cp312-abi3-win_arm64.whl", hash = "sha256:21e2c84a7f2e36bb6ab18d1f8ea5cd105d10e1a6e12c9dc5adbe41940aedb28b", size = 18686484, upload-time = "2027-01-01T07:31:26.998Z" },
+    { url = "https://files.pythonhosted.org/packages/2f/e6/f86c7f798e931a6218093a6205e7e96a9dcc20ef834d26ef3aa2354f5563/cosmolkit-0.7.0rc1-cp39-abi3-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl", hash = "sha256:b7f84fcfff18273ec7acd9966886bdea4eaf0bac20f3d1ac8170eff814e8cf41", size = 39067899, upload-time = "2027-01-01T07:31:30.714Z" },
+    { url = "https://files.pythonhosted.org/packages/81/e1/752bba6ae362c3d960b201f44918549a901ef08cf3bcdf90a055258a0119/cosmolkit-0.7.0rc1-cp39-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:a2488d1e07aa6a2c7acf4ad9faca79f31aba3d66605aec63e42607964fa238c4", size = 19481870, upload-time = "2027-01-01T07:31:34.044Z" },
+    { url = "https://files.pythonhosted.org/packages/1d/41/b0860fadc93db0b834506310faeb22838bbb553f8a0ee353701836fc3f69/cosmolkit-0.7.0rc1-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:a3464cab2169e22400ac6ff654c2da8bb05893b9b5c4de49524fe08fed6b0876", size = 20515205, upload-time = "2027-01-01T07:31:37.078Z" },
+    { url = "https://files.pythonhosted.org/packages/7a/56/77e658f5c038dd381d49080714d8d484e47db845fa7744c5a12635e2096d/cosmolkit-0.7.0rc1-cp39-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:534bfab1b050afd7ec591c80be0064de0e9db40b6f97e026c5840101445d36c2", size = 19555226, upload-time = "2027-01-01T07:31:40.03Z" },
+    { url = "https://files.pythonhosted.org/packages/25/1d/8a0189df88bd24c7d555f5367848c164bd3b076bc7ed53b1ee13c15787c6/cosmolkit-0.7.0rc1-cp39-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:49ffeec64015959f112f40411509f6ad526b9a16d0da054f19a944320635c674", size = 20722496, upload-time = "2027-01-01T07:31:43.055Z" },
+    { url = "https://files.pythonhosted.org/packages/0a/cc/191bc7aa11bd8468e3bf8b708c733cf3be0aaf170a139796ff4b80458a8a/cosmolkit-0.7.0rc1-cp39-abi3-win_amd64.whl", hash = "sha256:97358769ed53ac7772ac59ada856648adf63f640931a2835e24171aeb9a6d295", size = 20022291, upload-time = "2027-01-01T07:31:45.936Z" },
+    { url = "https://files.pythonhosted.org/packages/ff/be/72a35bfb560182b2b85c077a254b1749bea48f6da37f5dc228efee90c0a5/cosmolkit-0.7.0rc1-cp39-abi3-win_arm64.whl", hash = "sha256:9c4874e1efce14cbe89fcdd0821ff92dcdc59f37d7c96f89e10855c8d894648e", size = 18616365, upload-time = "2027-01-01T07:31:48.639Z" },
 ]
 
 [[package]]
