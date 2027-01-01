@@ -1,11 +1,11 @@
 # Changelog
 
 <!-- release-header:start -->
-<p align="center">
-  <img src="https://raw.githubusercontent.com/cosmol-studio/COSMol-viewer/main/docs-web/assets/logo.svg" alt="COSMol Viewer Logo" width="110" height="110" />
-</p>
-<h1 align="center">COSMol Viewer</h1>
-<p align="center"><em>Rust-native molecular visualization with Python and JavaScript bindings.</em></p>
+<h1 align="center">
+  <a href="https://viewer.cosmol.org/">
+    <img src="https://obj.cosmol.net/cosmol/readme/cosmol-viewer.png" alt="COSMol Viewer" width="100%" />
+  </a>
+</h1>
 <!-- release-header:end -->
 
 <!-- release-footer:start -->
@@ -32,6 +32,26 @@ version section for each release. The workflow combines the release header,
 matching version section and release footer.
 
 ## [Unreleased]
+
+## [0.7.0] - 2027-01-01
+
+### Added
+
+- Add global point-relative depth cue ranges in Rust, Python and JavaScript,
+  using signed camera-axis offsets in original scene coordinates.
+- Add explicit induced and partition bond policies for atom selections.
+
+### Changed
+
+- Align COSMolKit dependencies to `0.7.0-rc.1` across Rust, Python, npm,
+  documentation, examples and CI packaging.
+- Generate Python declarations from the development extension and reuse them
+  in wheels, editable installs and source distributions.
+- Use host or system fonts for diagnostics by default; embed Hack with the
+  optional `diagnostic-font` feature.
+- Include the bundled SMAA and ChimeraX surface code notices and LGPL 2.1 text.
+- Serialize depth cue settings with an explicit range enum, without migration
+  of older scene data.
 
 ## [0.7.0-rc.1] - 2027-01-01
 

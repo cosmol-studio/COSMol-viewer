@@ -1,4 +1,9 @@
-# COSMol Viewer
+<h1 align="center">
+  <a href="https://viewer.cosmol.org/">
+    <img src="https://obj.cosmol.net/cosmol/readme/cosmol-viewer.png" alt="COSMol Viewer" width="100%" />
+  </a>
+</h1>
+
 A high-performance molecular viewer for Python and Rust, powered by a unified Rust core.
 It supports both in-notebook visualization and native desktop rendering, with smooth playback for scientific animations.
 
