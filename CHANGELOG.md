@@ -35,23 +35,46 @@ matching version section and release footer.
 
 ## [0.7.0] - 2027-01-01
 
+Changes since 0.6.6 apply to Rust, Python and JavaScript unless noted otherwise.
+
 ### Added
 
-- Add global point-relative depth cue ranges in Rust, Python and JavaScript,
-  using signed camera-axis offsets in original scene coordinates.
-- Add explicit induced and partition bond policies for atom selections.
+- Anchor depth cueing to a fixed point with `set_depth_cue_relative_to`
+  (`setDepthCueRelativeTo` in JavaScript). With offsets of 5 and 20, fading starts
+  5 coordinate units behind the point along the viewing direction and reaches
+  the cue color at 20. Negative offsets start in front of the point. Scene
+  scaling is applied automatically, and adding distant objects leaves the
+  range unchanged. Enable depth cueing separately. Use `set_depth_cue_range`
+  or `setDepthCueRange` to return to scene fractions.
+- Choose a `BondPolicy` for stick and ball-and-stick displays. `Induced` draws
+  bonds only between selected atoms, useful for isolated pockets. `Partition`
+  draws the half next to each selected atom so complementary selections meet
+  at bond midpoints. The defaults remain `Induced` for molecule atoms and
+  `Partition` for protein atoms. Explicitly selected bonds remain complete.
+- Recreate the README banner with the [Python example](https://github.com/cosmol-studio/COSMol-viewer/blob/main/cosmol_viewer/examples/banner.py).
+  It overlays the open and closed conformations of adenylate kinase (4AKE
+  and 1AKE) and exports a self-contained SVG and a 3200 × 1040 PNG.
+
+### Breaking changes
+
+- Rust's `DepthCue.start` and `DepthCue.end` fields move into `DepthCue.range`.
+  Use `DepthCueRange::SceneFraction` or `DepthCueRange::RelativeToPoint`.
+  Regenerate saved scene JSON and Notebook payloads from the original scripts.
+  The new format has no automatic migration for older depth cue data.
+- Scene scale must be finite and positive. Rust's `set_scale` now panics on
+  invalid values, and Python raises `ValueError`. JavaScript already enforced
+  this constraint.
 
 ### Changed
 
-- Align COSMolKit dependencies to `0.7.0-rc.1` across Rust, Python, npm,
-  documentation, examples and CI packaging.
-- Generate Python declarations from the development extension and reuse them
-  in wheels, editable installs and source distributions.
-- Use host or system fonts for diagnostics by default; embed Hack with the
-  optional `diagnostic-font` feature.
-- Include the bundled SMAA and ChimeraX surface code notices and LGPL 2.1 text.
-- Serialize depth cue settings with an explicit range enum, without migration
-  of older scene data.
+- Upgrade COSMolKit from 0.6.6 to 0.7.0 across Rust, Python and npm. Use
+  matching COSMolKit versions when transferring molecules and proteins.
+- FPS and camera overlays now use host, system or browser fonts by default.
+  Enable the `diagnostic-font` Cargo feature to embed Hack.
+- Python builds now generate type declarations once from the development
+  extension and reuse them in wheels, editable installs and source distributions.
+- Include the SMAA and ChimeraX surface code notices and LGPL 2.1 text in
+  the license file.
 
 ## [0.7.0-rc.1] - 2027-01-01
 
